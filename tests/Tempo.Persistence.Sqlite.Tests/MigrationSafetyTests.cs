@@ -208,12 +208,17 @@ public class BackupTests
         Assert.NotNull(backup);
         Assert.True(await SqliteBackupService.VerifyAsync(backup!.Path));
 
-        await using var conn = new SqliteConnection($"Data Source={backup.Path};Mode=ReadOnly");
-        await conn.OpenAsync();
-        await using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT COUNT(*) FROM calendars";
-        Assert.Equal(1L, (long)(await cmd.ExecuteScalarAsync())!);
+        // Scoped: Windows will not delete a directory while a connection to a file inside it is still open.
+        long rows;
+        await using (var conn = new SqliteConnection($"Data Source={backup.Path};Mode=ReadOnly"))
+        {
+            await conn.OpenAsync();
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT COUNT(*) FROM calendars";
+            rows = (long)(await cmd.ExecuteScalarAsync())!;
+        }
 
+        Assert.Equal(1L, rows);
         Directory.Delete(Path.GetDirectoryName(backup.Path)!, recursive: true);
     }
 
