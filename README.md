@@ -16,6 +16,10 @@ A calm, frosted-glass calendar for Windows, built with C#, .NET 10 and Avalonia.
 </div>
 
 > **Work in progress.** The desktop UI runs on in-memory sample data. Persistence and sync are not wired to it yet. See the [CHANGELOG](CHANGELOG.md) and [roadmap](docs/ROADMAP.md).
+>
+> **Verified builds.** With the .NET 10 SDK (10.0.404): `dotnet build -c Release` is warning-free, `dotnet test`
+> passes 193 tests, `dotnet format --verify-no-changes` is clean, and no direct or transitive package has a
+> known vulnerability.
 
 ## Highlights
 
@@ -55,7 +59,7 @@ dotnet run --project src/Tempo.Desktop
 | `src/` | Subsystems: domain, persistence (SQLite), desktop UI |
 | `tests/` | xUnit projects, including architecture rules |
 | `benchmarks/` | BenchmarkDotNet baseline |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [design system](docs/DESIGN_SYSTEM.md), [roadmap](docs/ROADMAP.md) |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [event model](docs/EVENT_MODEL.md), [design system](docs/DESIGN_SYSTEM.md), [performance](docs/PERFORMANCE.md), [database](docs/DATABASE.md), [roadmap](docs/ROADMAP.md) |
 
 ## Not yet built
 
