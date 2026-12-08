@@ -13,8 +13,8 @@ public interface IEventActions : IEventScheduler
     void SetCalendar(EventItem item, CalendarOption calendar);
     void SetColor(EventItem item, int colorIndex);
     void ShowMenu(EventItem item, double x, double y);
-    void ShowDay(DateOnly date);
-    void ShowMonth(DateOnly date);
+    void ShowDay(DateOnly day);
+    void ShowMonth(DateOnly day);
     CalendarOption? CalendarOf(EventItem item);
 }
 
@@ -110,6 +110,7 @@ public sealed class EventMenuViewModel : ViewModelBase, IOverlay
 
     public void Open(EventItem item, double x, double y)
     {
+        ArgumentNullException.ThrowIfNull(item);
         _target = item;
         (X, Y) = (x, y);
         var calendar = _actions.CalendarOf(item);

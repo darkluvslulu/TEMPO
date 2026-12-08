@@ -6,7 +6,7 @@ public sealed record SampleEvent(string Title, DateOnly Date, TimeOnly Start, Ti
 /// <summary>Visual-development data only. Never backed by persistence or sync.</summary>
 public interface ISampleEventSource
 {
-    IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly to);
+    IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly toInclusive);
 }
 
 /// <summary>Deterministic per-date sample events, so navigating shows stable but varied days.</summary>
@@ -41,10 +41,10 @@ public sealed class SampleEventSource : ISampleEventSource
         ("Conference", 3), ("Travel", 4), ("Quarterly planning", 5),
     ];
 
-    public IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly to)
+    public IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly toInclusive)
     {
         var result = new List<SampleEvent>();
-        for (var d = from; d <= to; d = d.AddDays(1))
+        for (var d = from; d <= toInclusive; d = d.AddDays(1))
         {
             var day = d.DayNumber;
             var weekend = d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;

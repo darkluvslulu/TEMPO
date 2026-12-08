@@ -47,7 +47,7 @@ public sealed class InMemoryEventStore : ISampleEventSource
     }
 
     // Multi-day events are split into one entry per visible day so Month and Week need no special cases.
-    public IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly to)
+    public IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly toInclusive)
     {
         var result = new List<SampleEvent>();
         foreach (var e in _events)
@@ -58,7 +58,7 @@ public sealed class InMemoryEventStore : ISampleEventSource
             var endsAtMidnight = !e.IsAllDay && last > first && TimeOnly.FromDateTime(e.End) == TimeOnly.MinValue;
             if (endsAtMidnight) last = last.AddDays(-1);
 
-            for (var d = first < from ? from : first; d <= last && d <= to; d = d.AddDays(1))
+            for (var d = first < from ? from : first; d <= last && d <= toInclusive; d = d.AddDays(1))
             {
                 if (e.IsAllDay)
                 {
@@ -83,23 +83,29 @@ public sealed class InMemoryEventStore : ISampleEventSource
 
 public sealed class CompositeEventSource(params ISampleEventSource[] sources) : ISampleEventSource
 {
-    public IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly to) =>
-        sources.SelectMany(s => s.GetEvents(from, to)).ToList();
+    public IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly toInclusive) =>
+        sources.SelectMany(s => s.GetEvents(from, toInclusive)).ToList();
 }
 
 /// <summary>Identifies a generated sample event. Samples have no ids, so a moved one is hidden by its content.</summary>
 public sealed record SampleKey(string Title, DateOnly Date, int StartMinutes, int EndMinutes, bool IsAllDay, int Palette)
 {
-    public static SampleKey Of(SampleEvent e) =>
-        new(e.Title, e.Date, (int)e.Start.ToTimeSpan().TotalMinutes, (int)e.End.ToTimeSpan().TotalMinutes, e.IsAllDay, e.Palette);
+    public static SampleKey Of(SampleEvent e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return new SampleKey(e.Title, e.Date, (int)e.Start.ToTimeSpan().TotalMinutes, (int)e.End.ToTimeSpan().TotalMinutes, e.IsAllDay, e.Palette);
+    }
 
-    public static SampleKey Of(ViewModels.EventItem e) =>
-        new(e.Title, e.Date, e.StartMinutes, e.EndMinutes, e.IsAllDay, e.Palette);
+    public static SampleKey Of(ViewModels.EventItem e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return new SampleKey(e.Title, e.Date, e.StartMinutes, e.EndMinutes, e.IsAllDay, e.Palette);
+    }
 }
 
 /// <summary>Sample data minus the events the user has since moved (which now live in the in-memory store).</summary>
 public sealed class SuppressedSampleSource(ISampleEventSource inner, ISet<SampleKey> hidden) : ISampleEventSource
 {
-    public IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly to) =>
-        hidden.Count == 0 ? inner.GetEvents(from, to) : inner.GetEvents(from, to).Where(e => !hidden.Contains(SampleKey.Of(e))).ToList();
+    public IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly toInclusive) =>
+        hidden.Count == 0 ? inner.GetEvents(from, toInclusive) : inner.GetEvents(from, toInclusive).Where(e => !hidden.Contains(SampleKey.Of(e))).ToList();
 }

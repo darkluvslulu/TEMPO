@@ -22,6 +22,11 @@ UI, business logic, persistence and network are strictly separated. Dependencies
 
 Rules are enforced by `Tempo.Architecture.Tests`.
 
+The event model is the one place where these layers currently disagree: `CalendarEvent` (domain),
+`UserEvent` (desktop store) and `SampleEvent` (fixtures) are three shapes for the same thing, with no mapper
+between them. [EVENT_MODEL.md](EVENT_MODEL.md) is the reviewed design for consolidating them; it has not been
+implemented.
+
 ## Decisions
 - **Time model:** all-day = `LocalDate` range (inclusive end, no zone); timed = `ZonedDateTime` start/end. Persisted as UTC milliseconds + IANA zone id, so the original zone survives. Millisecond storage truncates sub-ms precision (acceptable for calendar use; revisit if sync needs ticks).
 - **Ids:** GUID value types, generated client-side to support offline creation.

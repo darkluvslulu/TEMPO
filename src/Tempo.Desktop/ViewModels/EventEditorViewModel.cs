@@ -56,7 +56,8 @@ public sealed class EventEditorViewModel : ViewModelBase
 
     public IReadOnlyList<CalendarOption> Calendars { get; }
     public IReadOnlyList<ReminderOption> Reminders { get; }
-    public IReadOnlyList<TimeOnly> TimeSlots => Slots;
+    // Instance property, not static: the editor template binds it through the view model.
+    public IReadOnlyList<TimeOnly> TimeSlots { get; } = Slots;
     public ICommand SaveCommand { get; }
     public ICommand CancelCommand { get; }
 
@@ -174,6 +175,7 @@ public sealed class EventEditorViewModel : ViewModelBase
     /// <summary>Opens an existing in-memory event for editing; saving replaces it.</summary>
     public void Edit(UserEvent e)
     {
+        ArgumentNullException.ThrowIfNull(e);
         ResetFields(DateOnly.FromDateTime(e.Start));
         _syncing = true;
         Title = e.Title;
@@ -273,7 +275,8 @@ public sealed class EventEditorViewModel : ViewModelBase
         var start = _isAllDay ? _startDate!.Value.Date : Start;
         var end = _isAllDay ? _endDate!.Value.Date : End;
         var saved = new UserEvent(_title.Trim(), start, end, _isAllDay, _calendar,
-            _location.Trim(), _description.Trim(), _reminder) { ColorIndex = _colorOverride };
+            _location.Trim(), _description.Trim(), _reminder)
+        { ColorIndex = _colorOverride };
         var id = _editingId ?? saved.Id;
         _store.Replace(saved with { Id = id });
         LastSavedId = id;

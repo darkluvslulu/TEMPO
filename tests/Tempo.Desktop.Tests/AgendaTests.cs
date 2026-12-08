@@ -90,7 +90,7 @@ public class AgendaTests
         day = ((CalendarPageViewModel)vm.CurrentPage).AgendaDays[0];
         day.OpenDayCommand!.Execute(null);
         Assert.Equal(CalendarViewMode.Day, vm.Selected.Mode);
-        Assert.Contains("June 15, 2031", vm.RangeTitle);
+        Assert.Contains("June 15, 2031", vm.RangeTitle, StringComparison.Ordinal);
     }
 
     [Fact]

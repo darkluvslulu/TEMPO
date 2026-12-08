@@ -40,6 +40,7 @@ public sealed class DragLayer : Canvas
 
     public void Show(Rect? target, Rect ghost, EventItem item, string label)
     {
+        ArgumentNullException.ThrowIfNull(item);
         if (target is { } t) Place(_target, t); else _target.IsVisible = false;
 
         _fill.Background = item.Fill;

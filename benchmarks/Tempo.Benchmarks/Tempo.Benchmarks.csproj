@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Tempo.Domain/Tempo.Domain.csproj" />
+    <ProjectReference Include="../../src/Tempo.Desktop/Tempo.Desktop.csproj" />
     <PackageReference Include="BenchmarkDotNet" />
   </ItemGroup>
 </Project>

@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
 using Avalonia.Controls.Documents;
+using Avalonia.Media;
 
 namespace Tempo.Desktop.Views;
 
@@ -41,6 +41,7 @@ public sealed class Icon : Control
 
     public override void Render(DrawingContext context)
     {
+        ArgumentNullException.ThrowIfNull(context);
         if (Kind is null || Foreground is null) return;
         if (Avalonia.Application.Current is null || !Avalonia.Application.Current.TryFindResource("Icon" + Kind, ActualThemeVariant, out var res)
             || res is not Geometry geometry) return;

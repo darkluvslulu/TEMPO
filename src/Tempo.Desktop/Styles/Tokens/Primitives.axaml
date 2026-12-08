@@ -23,8 +23,8 @@
       <Color x:Key="LavenderStrongReference">#9874D8</Color>
       <!-- Ink (text) scale -->
       <Color x:Key="Ink900">#1E1B2E</Color>
-      <Color x:Key="Ink500">#6B6880</Color>
-      <Color x:Key="Ink300">#9A97AE</Color>
+      <Color x:Key="Ink500">#605D74</Color>
+      <Color x:Key="Ink300">#6A667E</Color>
       <!-- Status -->
       <Color x:Key="Rose500">#FF5E7C</Color>
       <Color x:Key="Crimson600">#C2415D</Color>

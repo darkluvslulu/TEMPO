@@ -1,5 +1,5 @@
 <Project>
-  <!-- Versions are pinned here only. NOTE: not yet verified by restore in the authoring environment. -->
+  <!-- Versions are pinned here only. Verified by restore/build/test with .NET SDK 10.0.404; see docs/DEPENDENCIES.md. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <!-- Lets a PackageVersion below override a vulnerable *transitive* dependency (see docs/DEPENDENCIES.md). -->

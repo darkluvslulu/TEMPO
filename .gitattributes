@@ -1,0 +1,8 @@
+# Normalise line endings so `dotnet format --verify-no-changes` gives the same answer on every OS.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.jpg binary
+*.ttf binary
+*.woff2 binary

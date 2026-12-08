@@ -8,6 +8,7 @@ public static class EventLayout
     /// </summary>
     public static (int Column, int Columns)[] Arrange(IReadOnlyList<(int Start, int End)> items)
     {
+        ArgumentNullException.ThrowIfNull(items);
         var result = new (int Column, int Columns)[items.Count];
         var order = Enumerable.Range(0, items.Count)
             .OrderBy(i => items[i].Start).ThenByDescending(i => items[i].End).ToList();

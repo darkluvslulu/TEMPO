@@ -12,7 +12,7 @@ namespace Tempo.Benchmarks;
 public class InMemoryEventBenchmarks
 {
     [Params(1_000, 100_000)]
-    public int EventCount;
+    public int EventCount { get; set; }
 
     private Dictionary<EventId, CalendarEvent> _events = null!;
     private EventId _target;

@@ -13,15 +13,16 @@ public sealed class SqliteCalendarRepository(SqliteConnectionFactory factory) : 
     private const string EventColumns =
         "id, calendar_id, title, notes, location, timing_kind, start_utc_ms, end_utc_ms, tz_id, start_date, end_date, revision, created_ms, updated_ms";
 
-    public async Task AddCalendarAsync(TempoCalendar c, CancellationToken ct = default)
+    public async Task AddCalendarAsync(TempoCalendar calendar, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(calendar);
         await using var conn = await factory.OpenAsync(ct);
         await using var cmd = conn.CreateCommand();
         cmd.CommandText = "INSERT INTO calendars(id, name, color_hex, time_zone_id) VALUES ($id, $n, $c, $tz)";
-        cmd.Parameters.AddWithValue("$id", c.Id.ToString());
-        cmd.Parameters.AddWithValue("$n", c.Name);
-        cmd.Parameters.AddWithValue("$c", c.ColorHex);
-        cmd.Parameters.AddWithValue("$tz", c.TimeZoneId);
+        cmd.Parameters.AddWithValue("$id", calendar.Id.ToString());
+        cmd.Parameters.AddWithValue("$n", calendar.Name);
+        cmd.Parameters.AddWithValue("$c", calendar.ColorHex);
+        cmd.Parameters.AddWithValue("$tz", calendar.TimeZoneId);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
@@ -37,8 +38,9 @@ public sealed class SqliteCalendarRepository(SqliteConnectionFactory factory) : 
         return list;
     }
 
-    public async Task UpsertEventAsync(CalendarEvent e, CancellationToken ct = default)
+    public async Task UpsertEventAsync(CalendarEvent calendarEvent, CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(calendarEvent);
         await using var conn = await factory.OpenAsync(ct);
         await using var cmd = conn.CreateCommand();
         cmd.CommandText = $@"
@@ -50,16 +52,16 @@ ON CONFLICT(id) DO UPDATE SET
   tz_id = excluded.tz_id, start_date = excluded.start_date, end_date = excluded.end_date,
   revision = excluded.revision, updated_ms = excluded.updated_ms;";
 
-        cmd.Parameters.AddWithValue("$id", e.Id.ToString());
-        cmd.Parameters.AddWithValue("$cal", e.CalendarId.ToString());
-        cmd.Parameters.AddWithValue("$title", e.Title);
-        cmd.Parameters.AddWithValue("$notes", (object?)e.Notes ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$loc", (object?)e.Location ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$rev", e.Revision);
-        cmd.Parameters.AddWithValue("$created", e.CreatedAt.ToUnixTimeMilliseconds());
-        cmd.Parameters.AddWithValue("$updated", e.UpdatedAt.ToUnixTimeMilliseconds());
+        cmd.Parameters.AddWithValue("$id", calendarEvent.Id.ToString());
+        cmd.Parameters.AddWithValue("$cal", calendarEvent.CalendarId.ToString());
+        cmd.Parameters.AddWithValue("$title", calendarEvent.Title);
+        cmd.Parameters.AddWithValue("$notes", (object?)calendarEvent.Notes ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$loc", (object?)calendarEvent.Location ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$rev", calendarEvent.Revision);
+        cmd.Parameters.AddWithValue("$created", calendarEvent.CreatedAt.ToUnixTimeMilliseconds());
+        cmd.Parameters.AddWithValue("$updated", calendarEvent.UpdatedAt.ToUnixTimeMilliseconds());
 
-        switch (e.Timing)
+        switch (calendarEvent.Timing)
         {
             case EventTiming.Timed t:
                 cmd.Parameters.AddWithValue("$kind", 0);
@@ -93,13 +95,13 @@ ON CONFLICT(id) DO UPDATE SET
         return await r.ReadAsync(ct) ? Map(r) : null;
     }
 
-    public async Task<IReadOnlyList<CalendarEvent>> GetTimedEventsAsync(Instant from, Instant to, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CalendarEvent>> GetTimedEventsAsync(Instant from, Instant toUtcExclusive, CancellationToken ct = default)
     {
         await using var conn = await factory.OpenAsync(ct);
         await using var cmd = conn.CreateCommand();
         cmd.CommandText = $"SELECT {EventColumns} FROM events WHERE timing_kind = 0 AND start_utc_ms < $to AND end_utc_ms > $from ORDER BY start_utc_ms";
         cmd.Parameters.AddWithValue("$from", from.ToUnixTimeMilliseconds());
-        cmd.Parameters.AddWithValue("$to", to.ToUnixTimeMilliseconds());
+        cmd.Parameters.AddWithValue("$to", toUtcExclusive.ToUnixTimeMilliseconds());
         return await ReadAll(cmd, ct);
     }
 

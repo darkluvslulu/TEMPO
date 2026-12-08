@@ -36,9 +36,11 @@ public class CalendarMathTests
     [Fact]
     public void Shift_MovesByViewUnit()
     {
-        var d = new DateOnly(2026, 1, 31);
-        Assert.Equal(new DateOnly(2026, 2, 7), CalendarMath.Shift(d, CalendarViewMode.Week, 1));
-        Assert.Equal(new DateOnly(2026, 2, 28), CalendarMath.Shift(d, CalendarViewMode.Month, 1));
+        var d = CalendarAnchor.From(new DateOnly(2026, 1, 31));
+        Assert.Equal(new DateOnly(2026, 2, 7), CalendarMath.Shift(d, CalendarViewMode.Week, 1).Date);
+        Assert.Equal(new DateOnly(2026, 2, 28), CalendarMath.Shift(d, CalendarViewMode.Month, 1).Date);
+        // The 31st is remembered, so the next month restores it rather than staying on the 28th.
+        Assert.Equal(new DateOnly(2026, 3, 31), CalendarMath.Shift(CalendarMath.Shift(d, CalendarViewMode.Month, 1), CalendarViewMode.Month, 1).Date);
     }
 
     [Fact]

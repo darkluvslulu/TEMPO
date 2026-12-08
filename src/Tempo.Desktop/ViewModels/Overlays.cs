@@ -73,7 +73,8 @@ public sealed class SettingsViewModel : ViewModelBase, IOverlay
     public IReadOnlyList<ShortcutGroup> ShortcutGroups { get; }
     public ICommand CloseCommand { get; }
 
-    public IReadOnlyList<int> SnapOptions => Scheduling.SnapOptions;
+    // Instance property, not static: the overlay template binds it through the view model.
+    public IReadOnlyList<int> SnapOptions { get; } = Scheduling.SnapOptions;
 
     /// <summary>Granularity, in minutes, that dragging and resizing events snaps to.</summary>
     public int SnapMinutes
@@ -103,12 +104,17 @@ public sealed record SearchResult(string Title, DateOnly Date, string TimeText, 
 
 public static class SearchText
 {
-    public static string[] Terms(string query) =>
-        query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.CurrentCultureIgnoreCase).ToArray();
+    public static string[] Terms(string query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.CurrentCultureIgnoreCase).ToArray();
+    }
 
     /// <summary>Splits text into runs, flagging the pieces that match any term.</summary>
     public static IReadOnlyList<TextRun> Highlight(string text, IReadOnlyList<string> terms)
     {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(terms);
         var mark = new bool[text.Length];
         foreach (var t in terms)
         {
@@ -134,6 +140,8 @@ public static class SearchText
     /// <summary>Trims long text to a window around the first match.</summary>
     public static string Snippet(string text, IReadOnlyList<string> terms, int max = 90)
     {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(terms);
         text = text.ReplaceLineEndings(" ");
         if (text.Length <= max) return text;
         var at = terms.Select(t => text.IndexOf(t, StringComparison.CurrentCultureIgnoreCase)).Where(i => i >= 0).DefaultIfEmpty(0).Min();
@@ -235,11 +243,12 @@ public sealed class SearchViewModel : ViewModelBase, IOverlay
 
     public void ActivateSelected()
     {
-        if ((_selected ?? Results.FirstOrDefault()) is { } r) Activate(r);
+        if ((_selected ?? (Results.Count == 0 ? null : Results[0])) is { } r) Activate(r);
     }
 
     public void Activate(SearchResult result)
     {
+        ArgumentNullException.ThrowIfNull(result);
         Close();
         _go(result.Date);
     }
@@ -262,7 +271,7 @@ public sealed class SearchViewModel : ViewModelBase, IOverlay
             .Take(MaxResults)
             .Select(e => ToResult(e, terms))
             .ToList();
-        SelectedResult = Results.FirstOrDefault();
+        SelectedResult = Results.Count == 0 ? null : Results[0];
     }
 
     private static SearchResult ToResult(SampleEvent e, string[] terms)

@@ -41,7 +41,8 @@
     <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
   </Style>
   <Style Selector=":is(Button).glass-button:checked /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <!-- Selected states use the action purple: white on the lavender accent is only 3.3:1. -->
+    <Setter Property="Background" Value="{DynamicResource ActionBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
   </Style>
   <Style Selector="Button.glass-button.primary /template/ ContentPresenter">

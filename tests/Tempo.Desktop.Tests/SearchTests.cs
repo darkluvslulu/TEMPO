@@ -78,7 +78,7 @@ public class SearchTests
         var hit = Assert.Single(vm.Search.Results);
         vm.Search.Activate(hit);
         Assert.False(vm.Search.IsOpen);
-        Assert.Contains("March 2031", vm.RangeTitle);
+        Assert.Contains("March 2031", vm.RangeTitle, StringComparison.Ordinal);
     }
 
     [Fact]

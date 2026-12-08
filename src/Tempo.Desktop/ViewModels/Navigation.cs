@@ -6,6 +6,22 @@ namespace Tempo.Desktop.ViewModels;
 
 public enum CalendarViewMode { Day, Week, Month, Year, Agenda }
 
+/// <summary>
+/// Where the user is in the calendar: the date on screen plus the month and day they last selected.
+/// Month and year paging keep that intent, so 31 March → next → previous is 31 March again rather than
+/// 30 March. <see cref="Date"/> clamps the intent into a real date for rendering; paging never rewrites it.
+/// </summary>
+public readonly record struct CalendarAnchor(int Year, int Month, int Day)
+{
+    public static CalendarAnchor From(DateOnly date) => new(date.Year, date.Month, date.Day);
+
+    /// <summary>The concrete date to display: 31 April becomes 30 April, but the stored day stays 31.</summary>
+    public DateOnly Date => new(Year, Month, Math.Min(Day, DateTime.DaysInMonth(Year, Month)));
+
+    /// <summary>Moves to another month of the same year, keeping the selected day.</summary>
+    public CalendarAnchor InMonth(int year, int month) => this with { Year = year, Month = month };
+}
+
 public sealed record NavItem(string Title, CalendarViewMode Mode)
 {
     // Matches an "Icon{Name}" glyph in Styles/Icons.axaml.
@@ -18,7 +34,8 @@ public sealed record DayColumn(DateOnly Date, bool IsToday, bool IsWeekend, doub
     public string Weekday => Date.ToString("ddd", CultureInfo.CurrentCulture).ToUpperInvariant();
     public string DayNumber => Date.Day.ToString(CultureInfo.CurrentCulture);
     public Thickness NowMargin => new(0, NowOffset, 0, 0);
-    public IReadOnlyList<int> HourSlots => CalendarMath.Slots;
+    // Instance property, not static: XAML binds it through the row's data context.
+    public IReadOnlyList<int> HourSlots { get; } = CalendarMath.Slots;
     public IReadOnlyList<EventItem> AllDay { get; init; } = [];
     public IReadOnlyList<EventItem> Timed { get; init; } = [];
 }
@@ -60,14 +77,31 @@ public static class CalendarMath
         return date.AddDays(-diff);
     }
 
-    public static DateOnly Shift(DateOnly date, CalendarViewMode mode, int direction) => mode switch
+    /// <summary>
+    /// Pages the calendar by one unit of the current view. Month and year paging keep the day the user
+    /// chose, so stepping through a shorter month and back returns to the original date.
+    /// </summary>
+    public static CalendarAnchor Shift(CalendarAnchor anchor, CalendarViewMode mode, int direction) => mode switch
     {
-        CalendarViewMode.Day => date.AddDays(direction),
-        CalendarViewMode.Week => date.AddDays(7 * direction),
-        CalendarViewMode.Month => date.AddMonths(direction),
-        CalendarViewMode.Agenda => date.AddDays(Agenda.Days * direction),
-        _ => date.AddYears(direction),
+        CalendarViewMode.Day => CalendarAnchor.From(anchor.Date.AddDays(direction)),
+        CalendarViewMode.Week => CalendarAnchor.From(anchor.Date.AddDays(7 * direction)),
+        CalendarViewMode.Month => ShiftMonths(anchor, direction),
+        CalendarViewMode.Agenda => CalendarAnchor.From(anchor.Date.AddDays(Agenda.Days * direction)),
+        _ => ShiftYears(anchor, direction),
     };
+
+    private static CalendarAnchor ShiftMonths(CalendarAnchor anchor, int direction)
+    {
+        // Work in absolute month numbers so December → January crosses the year correctly.
+        var month = anchor.Year * 12 + (anchor.Month - 1) + direction;
+        var year = month / 12;
+        var monthOfYear = month % 12;
+        if (monthOfYear < 0) { monthOfYear += 12; year--; }
+        return anchor.InMonth(year, monthOfYear + 1);
+    }
+
+    private static CalendarAnchor ShiftYears(CalendarAnchor anchor, int direction)
+        => anchor with { Year = anchor.Year + direction };
 
     // Compact titles drop the year so they fit beside the toolbar controls in a narrow window.
     public static string Title(DateOnly date, CalendarViewMode mode, bool compact = false)
@@ -166,16 +200,16 @@ public sealed class CalendarPageViewModel : ViewModelBase
 
         if (mode == CalendarViewMode.Year)
         {
-            var dates = Load(source, new DateOnly(anchor.Year, 1, 1), new DateOnly(anchor.Year, 12, 31)).Keys.ToHashSet();
+            // Year only needs to know which days have events; building an EventItem per event for 365 days
+            // cost more than the rest of the page put together.
+            var dates = source.GetEvents(new DateOnly(anchor.Year, 1, 1), new DateOnly(anchor.Year, 12, 31))
+                .Select(e => e.Date)
+                .ToHashSet();
             var a = _scheduler as IEventActions;
             YearMonths = YearCalendar.Build(anchor.Year, today, dates, a is null ? null : a.ShowDay, a is null ? null : a.ShowMonth);
         }
         else YearMonths = [];
 
-        WeekdayHeaders = CalendarMath.WeekdayHeaders();
-        Hours = Enumerable.Range(0, 24)
-            .Select(h => h == 0 ? "" : DateTime.Today.AddHours(h).ToString("h tt", CultureInfo.CurrentCulture))
-            .ToList();
     }
 
     public bool HasAllDay { get; }
@@ -270,8 +304,15 @@ public sealed class CalendarPageViewModel : ViewModelBase
     public IReadOnlyList<YearMonth> YearMonths { get; }
     public bool IsMonth => Mode == CalendarViewMode.Month;
     public IReadOnlyList<MonthCell> MonthCells { get; }
-    public IReadOnlyList<string> WeekdayHeaders { get; }
+    // Built on first binding: only the views that show them should pay for formatting 31 strings.
+    private IReadOnlyList<string>? _weekdayHeaders;
+    private IReadOnlyList<string>? _hours;
+
+    public IReadOnlyList<string> WeekdayHeaders => _weekdayHeaders ??= CalendarMath.WeekdayHeaders();
     public IReadOnlyList<DayColumn> WeekDays { get; }
-    public IReadOnlyList<string> Hours { get; }
-    public IReadOnlyList<int> HourSlots => CalendarMath.Slots;
+    public IReadOnlyList<string> Hours => _hours ??= Enumerable.Range(0, 24)
+        .Select(h => h == 0 ? "" : DateTime.Today.AddHours(h).ToString("h tt", CultureInfo.CurrentCulture))
+        .ToList();
+    // Instance property, not static: XAML binds it through the page's data context.
+    public IReadOnlyList<int> HourSlots { get; } = CalendarMath.Slots;
 }

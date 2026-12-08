@@ -37,7 +37,7 @@ public class ShortcutTests
         Assert.Equal("Ctrl+N", Shortcuts.For(ShortcutAction.NewEvent).Display);
         Assert.Equal("Ctrl+3", Shortcuts.For(ShortcutAction.MonthView).Display);
         Assert.Equal("New event (Ctrl+N)", Tips.NewEvent);
-        Assert.Contains("Ctrl+1", new NavItem("Day", CalendarViewMode.Day).Tooltip);
+        Assert.Contains("Ctrl+1", new NavItem("Day", CalendarViewMode.Day).Tooltip, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public class ShortcutTests
 
         vm.Search.ActivateSelected();
         Assert.False(vm.Search.IsOpen);
-        Assert.Contains("February 2027", vm.RangeTitle);
+        Assert.Contains("February 2027", vm.RangeTitle, StringComparison.Ordinal);
 
         vm.Search.Open();
         vm.Search.Query = "no-such-event-xyz";

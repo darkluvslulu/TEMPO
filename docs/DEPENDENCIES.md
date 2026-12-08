@@ -6,7 +6,10 @@ CI runs `scripts/audit-deps.ps1`, which fails on any reported vulnerability. `sc
 
 ## Change log (milestone 1.1 security pass)
 
-> Status: edits prepared but **not yet verified by restore/build/test** (the authoring environment has no .NET SDK or network). See CHANGELOG.
+> Status: **verified.** Restore, Release build (zero warnings), 193 tests and `dotnet format --verify-no-changes`
+> all pass with .NET SDK 10.0.404, and `dotnet list Tempo.slnx package --vulnerable --include-transitive`
+> reports no vulnerable package. The runtime test `NativeSqlite_IsAtLeast_3_50_2` asserts the native engine
+> version.
 
 ### 1. NU1903 — SQLitePCLRaw.lib.e_sqlite3 2.1.11 (GHSA-2m69-gcr7-jv3q, CVE-2025-6965)
 - **Cause:** `Microsoft.Data.Sqlite` 10.0.x depends on `SQLitePCLRaw.bundle_e_sqlite3` 2.1.11, which pulls `SQLitePCLRaw.lib.e_sqlite3` 2.1.11 containing SQLite < 3.50.2 (memory corruption via aggregate-term overflow, per the advisory).
@@ -29,7 +32,22 @@ CI runs `scripts/audit-deps.ps1`, which fails on any reported vulnerability. `sc
 - **Compatibility:** 0.21.3 is a patch release within the line Avalonia 11.3.x already resolves to. Confirm with `dotnet list package --include-transitive` that 0.21.3 is selected and that restore reports no NU1605 downgrade or NU1107 conflict.
 
 ### 3. Full dependency tree
-Not yet inspected: it requires `dotnet list ... --include-transitive` against the NuGet feed. Run `scripts/dependency-report.ps1` and review `artifacts/deps/*.txt`. Any further finding should be recorded here with cause, fix and rationale.
+Inspected with `dotnet list Tempo.slnx package --include-transitive` against the live NuGet feed. No vulnerable
+package remains, direct or transitive. `Tmds.DBus.Protocol` resolves to the pinned 0.21.3 and restore reports
+no NU1605 downgrade or NU1107 conflict.
+
+### 3a. Deliberately deferred upgrades
+
+| Package | In use | Available | Why not now |
+|---|---|---|---|
+| Avalonia (+ Desktop, Themes.Fluent, Fonts.Inter) | 11.3.6 | 12.x | A major version with breaking changes across controls, styles and the rendering pipeline. It needs its own branch, screenshot comparison of every view, and a re-run of the contrast tests. Not a drive-by change. |
+| NodaTime | 3.2.2 | 3.3.x | Minor; low risk, but it touches every timing type. Bundle it with the event-model work so the timing tests are re-run once. |
+| SourceGear.sqlite3 | 3.50.3 | 3.55.0 | Safe to bump and recommended next: the SQLite engine version is the security surface. Requires re-running the persistence tests and the native-version test's floor. |
+| Microsoft.NET.Test.Sdk | 17.14.1 | 18.x | Test host major version; no functional need. |
+| xunit.runner.visualstudio | 3.1.4 | 4.x | Runner major version; pair it with a test SDK bump. |
+
+`Serilog.Sinks.Console` is referenced in `Directory.Packages.props` but no project uses it; drop it with the
+next dependency commit rather than leaving an unused package version in central management.
 
 ### 4. Audit policy
 `NuGetAuditMode=all`, `NuGetAuditLevel=low`; CI fails on any vulnerability. Suppressions require an entry here naming the advisory, the reason and a review date.
