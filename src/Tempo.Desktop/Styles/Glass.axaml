@@ -3,17 +3,17 @@
   <!-- Reusable frosted-glass components: translucent layered surfaces, white hairline, soft shadow. -->
   <Style Selector="Border.glass">
     <Setter Property="Background" Value="{DynamicResource GlassBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource RadiusLg}" />
-    <Setter Property="BoxShadow" Value="{DynamicResource ShadowFloat}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ShadowGlass}" />
   </Style>
   <Style Selector="Border.glass.strong">
     <Setter Property="Background" Value="{DynamicResource GlassStrongBrush}" />
   </Style>
   <Style Selector="Border.glass.pill">
     <Setter Property="CornerRadius" Value="{DynamicResource RadiusPill}" />
-    <Setter Property="BoxShadow" Value="{DynamicResource ShadowSoft}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ShadowGlassSoft}" />
   </Style>
 
   <!-- Shared button chrome: pill, translucent, soft hover. -->

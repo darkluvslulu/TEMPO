@@ -1,68 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- TEMPO design tokens: light, soft lavender, frosted glass. Reference via DynamicResource. -->
-  <Styles.Resources>
-    <ResourceDictionary>
-      <Color x:Key="LavenderColor">#8B7FE8</Color>
-      <Color x:Key="LavenderDeepColor">#6A5BD6</Color>
-      <Color x:Key="LavenderSoftColor">#EAE6FB</Color>
-
-      <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource LavenderColor}" />
-      <SolidColorBrush x:Key="AccentDeepBrush" Color="{StaticResource LavenderDeepColor}" />
-      <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource LavenderSoftColor}" />
-      <SolidColorBrush x:Key="AccentTintBrush" Color="#1F8B7FE8" />
-      <!-- Stronger purple: reserved for selected states and primary actions. -->
-      <SolidColorBrush x:Key="ActionBrush" Color="#6D4DDB" />
-      <SolidColorBrush x:Key="ActionHoverBrush" Color="#5B3DC8" />
-      <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
-
-      <SolidColorBrush x:Key="PrimaryTextBrush" Color="#1E1B2E" />
-      <SolidColorBrush x:Key="SecondaryTextBrush" Color="#6B6880" />
-      <SolidColorBrush x:Key="TertiaryTextBrush" Color="#9A97AE" />
-
-      <LinearGradientBrush x:Key="BackdropBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#F7F5FD" Offset="0" />
-        <GradientStop Color="#F2EFFB" Offset="1" />
-      </LinearGradientBrush>
-      <SolidColorBrush x:Key="SurfaceBrush" Color="#F7F5FD" />
-      <SolidColorBrush x:Key="GlassBrush" Color="#B8FFFFFF" />
-      <SolidColorBrush x:Key="GlassStrongBrush" Color="#D9FFFFFF" />
-      <SolidColorBrush x:Key="GlassSubtleBrush" Color="#66FFFFFF" />
-      <SolidColorBrush x:Key="GlassBorderBrush" Color="#CCFFFFFF" />
-      <SolidColorBrush x:Key="HairlineBrush" Color="#1A6A5BD6" />
-      <SolidColorBrush x:Key="WeekendTintBrush" Color="#0D6A5BD6" />
-      <SolidColorBrush x:Key="TodayTintBrush" Color="#1A8B7FE8" />
-      <SolidColorBrush x:Key="NowLineBrush" Color="#FF5E7C" />
-
-      <!-- Popover and form tokens. Colour keys let control-theme brush overrides reuse the same values. -->
-      <Color x:Key="ActionColor">#6D4DDB</Color>
-      <Color x:Key="ActionHoverColor">#5B3DC8</Color>
-      <Color x:Key="PrimaryTextColor">#1E1B2E</Color>
-      <Color x:Key="TertiaryTextColor">#9A97AE</Color>
-      <Color x:Key="HairlineColor">#266A5BD6</Color>
-      <Color x:Key="FieldColor">#99FFFFFF</Color>
-      <Color x:Key="FieldHoverColor">#CCFFFFFF</Color>
-      <Color x:Key="FieldFocusColor">#F2FFFFFF</Color>
-      <SolidColorBrush x:Key="FieldBrush" Color="{StaticResource FieldColor}" />
-      <SolidColorBrush x:Key="GlassPopoverBrush" Color="#F5FFFFFF" />
-      <SolidColorBrush x:Key="ScrimBrush" Color="#1F1E1B2E" />
-      <SolidColorBrush x:Key="ErrorBrush" Color="#C2415D" />
-
-      <CornerRadius x:Key="RadiusSm">10</CornerRadius>
-      <CornerRadius x:Key="RadiusMd">16</CornerRadius>
-      <CornerRadius x:Key="RadiusLg">24</CornerRadius>
-      <CornerRadius x:Key="RadiusPill">999</CornerRadius>
-
-      <BoxShadows x:Key="ShadowSoft">0 4 16 0 #146A5BD6</BoxShadows>
-      <BoxShadows x:Key="ShadowFloat">0 12 40 0 #266A5BD6, 0 2 6 0 #0F1E1B2E</BoxShadows>
-      <BoxShadows x:Key="ShadowPopover">0 24 64 0 #336A5BD6, 0 4 12 0 #141E1B2E</BoxShadows>
-
-      <x:Double x:Key="FontSizeCaption">11</x:Double>
-      <x:Double x:Key="FontSizeBody">13</x:Double>
-      <x:Double x:Key="FontSizeHeading">22</x:Double>
-      <x:Double x:Key="FontSizeDisplay">30</x:Double>
-    </ResourceDictionary>
-  </Styles.Resources>
+  <!-- Design tokens now live in Styles/Tokens/Primitives.axaml and Semantic.axaml. This file holds the base typography styles only. -->
 
   <Style Selector="TextBlock">
     <Setter Property="FontSize" Value="{DynamicResource FontSizeBody}" />

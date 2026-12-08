@@ -1,0 +1,82 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    TEMPO semantic tokens (layer 2): meaning, expressed through primitives (Primitives.axaml).
+    Every brush references a primitive Color via DynamicResource (works across files; no value is repeated).
+    Existing keys are preserved so no view or style needs to change. Prefer the Interactive*/Focus*/Selection*
+    names in new work; the older Accent*Brush hover names remain for compatibility.
+    In-window glass (these translucent fills) is simulated; real Windows backdrop effects are separate and not defined here.
+  -->
+  <Styles.Resources>
+    <ResourceDictionary>
+      <!-- ===== Application background and surfaces ===== -->
+      <LinearGradientBrush x:Key="BackdropBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="{DynamicResource Lavender50}" Offset="0" />
+        <GradientStop Color="{DynamicResource Lavender100}" Offset="1" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="SurfaceBrush" Color="{DynamicResource Lavender50}" />
+      <SolidColorBrush x:Key="SurfaceSecondaryBrush" Color="{DynamicResource Lavender100}" />
+
+      <!-- ===== Glass surfaces ===== -->
+      <SolidColorBrush x:Key="GlassBrush" Color="{DynamicResource White55}" />
+      <SolidColorBrush x:Key="GlassStrongBrush" Color="{DynamicResource White78}" />
+      <SolidColorBrush x:Key="GlassSubtleBrush" Color="{DynamicResource White40}" />
+      <!-- Frost tints sit on top of the blurred backdrop; Solid is the fallback when glass is unavailable. -->
+      <SolidColorBrush x:Key="GlassFrostBrush" Color="{DynamicResource White40}" />
+      <SolidColorBrush x:Key="GlassFrostStrongBrush" Color="{DynamicResource White72}" />
+      <SolidColorBrush x:Key="GlassSolidBrush" Color="{DynamicResource White85}" />
+      <!-- Crisp-edged shapes in the backdrop layer: they give the blur something to diffuse. -->
+      <SolidColorBrush x:Key="BackdropShapeBrush" Color="{DynamicResource LavenderOrbStrong}" />
+      <SolidColorBrush x:Key="BackdropShapeDeepBrush" Color="{DynamicResource VioletOrbSoft}" />
+      <SolidColorBrush x:Key="GlassPopoverBrush" Color="{DynamicResource White96}" />
+      <SolidColorBrush x:Key="GlassBorderBrush" Color="{DynamicResource White80}" />
+      <!-- Lit edge: bright on the top-left, fading to a faint rim on the bottom-right. -->
+      <LinearGradientBrush x:Key="GlassEdgeBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="{DynamicResource White95}" Offset="0" />
+        <GradientStop Color="{DynamicResource White40}" Offset="1" />
+      </LinearGradientBrush>
+      <!-- Backdrop depth: soft lavender light behind the glass so translucency is visible. Simulated, in-window. -->
+      <RadialGradientBrush x:Key="BackdropOrbLavenderBrush">
+        <GradientStop Color="{DynamicResource LavenderOrbStrong}" Offset="0" />
+        <GradientStop Color="{DynamicResource LavenderOrbClear}" Offset="1" />
+      </RadialGradientBrush>
+      <RadialGradientBrush x:Key="BackdropOrbVioletBrush">
+        <GradientStop Color="{DynamicResource VioletOrbSoft}" Offset="0" />
+        <GradientStop Color="{DynamicResource VioletOrbClear}" Offset="1" />
+      </RadialGradientBrush>
+      <SolidColorBrush x:Key="ScrimBrush" Color="{DynamicResource Ink900Alpha12}" />
+
+      <!-- ===== Text ===== -->
+      <SolidColorBrush x:Key="PrimaryTextBrush" Color="{DynamicResource Ink900}" />
+      <SolidColorBrush x:Key="SecondaryTextBrush" Color="{DynamicResource Ink500}" />
+      <SolidColorBrush x:Key="TertiaryTextBrush" Color="{DynamicResource Ink300}" />
+      <SolidColorBrush x:Key="OnAccentBrush" Color="{DynamicResource White}" />
+      <SolidColorBrush x:Key="ErrorBrush" Color="{DynamicResource Crimson600}" />
+
+      <!-- ===== Accent and actions ===== -->
+      <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource Lavender400}" />
+      <SolidColorBrush x:Key="AccentDeepBrush" Color="{DynamicResource Lavender500}" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="{DynamicResource Lavender200}" />
+      <SolidColorBrush x:Key="AccentTintBrush" Color="{DynamicResource Lavender400Alpha12}" />
+      <SolidColorBrush x:Key="ActionBrush" Color="{DynamicResource Violet600}" />
+      <SolidColorBrush x:Key="ActionHoverBrush" Color="{DynamicResource Violet700}" />
+
+      <!-- ===== Interactive, focus and selection states ===== -->
+      <SolidColorBrush x:Key="InteractiveHoverBrush" Color="{DynamicResource Lavender400Alpha12}" />
+      <SolidColorBrush x:Key="InteractivePressedBrush" Color="{DynamicResource Lavender200}" />
+      <SolidColorBrush x:Key="FocusRingBrush" Color="{DynamicResource Violet600}" />
+      <SolidColorBrush x:Key="SelectionBrush" Color="{DynamicResource Violet600}" />
+
+      <!-- ===== Borders and separators ===== -->
+      <SolidColorBrush x:Key="HairlineBrush" Color="{DynamicResource Lavender500Alpha10}" />
+
+      <!-- ===== Calendar surfaces ===== -->
+      <SolidColorBrush x:Key="WeekendTintBrush" Color="{DynamicResource Lavender500Alpha05}" />
+      <SolidColorBrush x:Key="TodayTintBrush" Color="{DynamicResource Lavender400Alpha10}" />
+      <SolidColorBrush x:Key="NowLineBrush" Color="{DynamicResource Rose500}" />
+
+      <!-- ===== Field fill ===== -->
+      <SolidColorBrush x:Key="FieldBrush" Color="{DynamicResource White60}" />
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>
