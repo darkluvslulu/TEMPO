@@ -6,10 +6,10 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Avalonia" Version="11.3.6" />
+    <PackageVersion Include="Avalonia" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Desktop" Version="11.3.6" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="11.3.6" />
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="11.3.6" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.1" />
     <PackageVersion Include="NodaTime" Version="3.2.2" />
     <!-- SQLite: Core ADO.NET provider + explicit provider config + explicitly chosen native engine.
          SourceGear.sqlite3 must stay >= 3.50.2 (GHSA-2m69-gcr7-jv3q / CVE-2025-6965). -->
