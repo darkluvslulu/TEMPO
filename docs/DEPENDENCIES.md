@@ -36,18 +36,43 @@ Inspected with `dotnet list Tempo.slnx package --include-transitive` against the
 package remains, direct or transitive. `Tmds.DBus.Protocol` resolves to the pinned 0.21.3 and restore reports
 no NU1605 downgrade or NU1107 conflict.
 
+### 2a. NodaTime 3.2.2 → 3.3.7 — timezone data freshness (phase 9)
+
+- **Cause:** NodaTime compiles the IANA time zone database into the assembly (`TzdbDateTimeZoneSource.Default`).
+  3.2.2 ships TZDB **2025b**; 3.3.7 ships **2026f** (released 2026-10-27). Stale data is invisible to a
+  vulnerability scan and to the test suite, and shows up only as a wrong offset on a date after the release —
+  for example Cuba, whose 2026f change ends daylight saving from 2026-03-08, or any zone whose rules changed
+  between the two releases.
+- **Change:** `NodaTime` 3.3.7 in `Directory.Packages.props`. Exposed as `Tempo.Domain.TzdbVersions.Current`,
+  which the SQLite mapper already quotes in its unknown-zone diagnostics, so a rejected zone id can be judged
+  against the data actually shipped.
+- **Why this version:** 3.3.x is the current stable line and the smallest step off 3.2.2 that carries 2026f.
+  It is a minor release with no type removals used by TEMPO (`LocalDate`, `LocalDateTime`, `ZonedDateTime`,
+  `DateTimeZoneProviders.Tzdb`, `AllDaySpan`'s `Period.Between`).
+- **Proof:** `tests/Tempo.Domain.Tests/TzdbFreshnessTests.cs` asserts the shipped version is at least the
+  verified release (so a downgrade fails), asserts the Cuba no-fall-back behaviour that only exists in 2026f
+  (so the data, not just the version string, is fresh), and pins the zone-id round trip used for storage.
+- **Update strategy:** read `TzdbVersions.Current` from a test failure or the diagnostic message, compare it
+  with [IANA releases](https://www.iana.org/time-zones/releases), and bump NodaTime whenever a new release
+  ships the data. Raise `MinimumVerifiedTzdb` in the same commit and note the reason.
+
 ### 3a. Deliberately deferred upgrades
 
 | Package | In use | Available | Why not now |
 |---|---|---|---|
 | Avalonia (+ Desktop, Themes.Fluent, Fonts.Inter) | 11.3.6 | 12.x | A major version with breaking changes across controls, styles and the rendering pipeline. It needs its own branch, screenshot comparison of every view, and a re-run of the contrast tests. Not a drive-by change. |
-| NodaTime | 3.2.2 | 3.3.x | Minor; low risk, but it touches every timing type. Bundle it with the event-model work so the timing tests are re-run once. |
 | SourceGear.sqlite3 | 3.50.3 | 3.55.0 | Safe to bump and recommended next: the SQLite engine version is the security surface. Requires re-running the persistence tests and the native-version test's floor. |
 | Microsoft.NET.Test.Sdk | 17.14.1 | 18.x | Test host major version; no functional need. |
 | xunit.runner.visualstudio | 3.1.4 | 4.x | Runner major version; pair it with a test SDK bump. |
 
 `Serilog.Sinks.Console` is referenced in `Directory.Packages.props` but no project uses it; drop it with the
 next dependency commit rather than leaving an unused package version in central management.
+
+### 3b. Timezone data
+
+TZDB is a dependency that the package auditor cannot see. `docs/DEPENDENCIES.md` above records the version
+policy; the short version is that `TzdbVersions.Current` is the authority, `TzdbFreshnessTests` fails if it
+regresses, and a zone whose rules changed is a correctness bug in the app even though nothing was upgraded.
 
 ### 4. Audit policy
 `NuGetAuditMode=all`, `NuGetAuditLevel=low`; CI fails on any vulnerability. Suppressions require an entry here naming the advisory, the reason and a review date.
