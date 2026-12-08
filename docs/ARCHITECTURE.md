@@ -18,7 +18,7 @@ UI, business logic, persistence and network are strictly separated. Dependencies
 | Tempo.ImportExport | ICS (placeholder) | Domain |
 | Tempo.Notifications | Reminders (placeholder) | Application |
 | Tempo.Server | ASP.NET Core host (health endpoint only) | Domain, Sync.Protocol |
-| Tempo.Desktop | Avalonia MVVM shell, composition root | Application, Persistence.Sqlite, Sync.Client, Diagnostics |
+| Tempo.Desktop | Avalonia MVVM shell, composition root, event projection | Domain, Application, Persistence.Sqlite, Sync.Client, Diagnostics |
 
 Rules are enforced by `Tempo.Architecture.Tests`.
 

@@ -1,4 +1,6 @@
+using NodaTime;
 using Tempo.Desktop.Sample;
+using Tempo.Domain;
 
 namespace Tempo.Desktop.State;
 
@@ -47,24 +49,34 @@ public sealed class InMemoryEventStore : ISampleEventSource
     }
 
     // Multi-day events are split into one entry per visible day so Month and Week need no special cases.
+    // An all-day event's end date is the last day it occupies (AllDaySpan), while a timed event ending
+    // exactly at midnight belongs to the previous day and runs to that day's very end. The IsAllDay flag,
+    // never the presence of a midnight timestamp, decides which rule applies.
     public IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly toInclusive)
     {
         var result = new List<SampleEvent>();
+        var windowFrom = new LocalDate(from.Year, from.Month, from.Day);
+        var windowTo = new LocalDate(toInclusive.Year, toInclusive.Month, toInclusive.Day);
         foreach (var e in _events)
         {
             var first = DateOnly.FromDateTime(e.Start);
+            if (e.IsAllDay)
+            {
+                var lastDay = new LocalDate(e.End.Year, e.End.Month, e.End.Day);
+                foreach (var day in AllDaySpan.Days(new LocalDate(first.Year, first.Month, first.Day), lastDay, windowFrom, windowTo))
+                {
+                    var d = new DateOnly(day.Year, day.Month, day.Day);
+                    result.Add(new SampleEvent(e.Title, d, TimeOnly.MinValue, TimeOnly.MinValue, true, e.Palette, e.Id, e.Location, e.Description));
+                }
+                continue;
+            }
+
             var last = DateOnly.FromDateTime(e.End);
-            // An event ending exactly at midnight belongs to the previous day and runs to its very end.
-            var endsAtMidnight = !e.IsAllDay && last > first && TimeOnly.FromDateTime(e.End) == TimeOnly.MinValue;
+            var endsAtMidnight = last > first && TimeOnly.FromDateTime(e.End) == TimeOnly.MinValue;
             if (endsAtMidnight) last = last.AddDays(-1);
 
             for (var d = first < from ? from : first; d <= last && d <= toInclusive; d = d.AddDays(1))
             {
-                if (e.IsAllDay)
-                {
-                    result.Add(new SampleEvent(e.Title, d, TimeOnly.MinValue, TimeOnly.MinValue, true, e.Palette, e.Id, e.Location, e.Description));
-                    continue;
-                }
                 var start = d == first ? TimeOnly.FromDateTime(e.Start) : TimeOnly.MinValue;
                 var end = d != last || endsAtMidnight ? new TimeOnly(23, 59) : TimeOnly.FromDateTime(e.End);
                 result.Add(new SampleEvent(e.Title, d, start, end, false, e.Palette, e.Id, e.Location, e.Description));

@@ -19,7 +19,7 @@ public class DependencyRuleTests
         ["Tempo.ImportExport"] = ["Tempo.Domain"],
         ["Tempo.Notifications"] = ["Tempo.Application"],
         ["Tempo.Server"] = ["Tempo.Domain", "Tempo.Sync.Protocol"],
-        ["Tempo.Desktop"] = ["Tempo.Application", "Tempo.Persistence.Sqlite", "Tempo.Sync.Client", "Tempo.Diagnostics"],
+        ["Tempo.Desktop"] = ["Tempo.Domain", "Tempo.Application", "Tempo.Persistence.Sqlite", "Tempo.Sync.Client", "Tempo.Diagnostics"],
     };
 
     private static string RepoRoot()

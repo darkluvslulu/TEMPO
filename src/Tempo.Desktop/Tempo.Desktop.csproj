@@ -5,6 +5,7 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Tempo.Domain/Tempo.Domain.csproj" />
     <ProjectReference Include="../Tempo.Application/Tempo.Application.csproj" />
     <ProjectReference Include="../Tempo.Persistence.Sqlite/Tempo.Persistence.Sqlite.csproj" />
     <ProjectReference Include="../Tempo.Sync.Client/Tempo.Sync.Client.csproj" />
