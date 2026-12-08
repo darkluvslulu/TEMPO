@@ -208,9 +208,15 @@ public class BackupTests
         Assert.NotNull(backup);
         Assert.True(await SqliteBackupService.VerifyAsync(backup!.Path));
 
-        // Scoped: Windows will not delete a directory while a connection to a file inside it is still open.
+        // Scoped and unpooled: Windows will not delete a directory while a connection to a file inside it is
+        // still open, and a pooled connection keeps holding the file after it is disposed.
         long rows;
-        await using (var conn = new SqliteConnection($"Data Source={backup.Path};Mode=ReadOnly"))
+        await using (var conn = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = backup.Path,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false
+        }.ToString()))
         {
             await conn.OpenAsync();
             await using var cmd = conn.CreateCommand();
