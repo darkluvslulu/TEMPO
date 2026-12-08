@@ -19,6 +19,10 @@
     <Project Path="tests/Tempo.Persistence.Sqlite.Tests/Tempo.Persistence.Sqlite.Tests.csproj" />
     <Project Path="tests/Tempo.Desktop.Tests/Tempo.Desktop.Tests.csproj" />
     <Project Path="tests/Tempo.Architecture.Tests/Tempo.Architecture.Tests.csproj" />
+    <Project Path="tests/Tempo.DependencyAudit.Tests/Tempo.DependencyAudit.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Tempo.DependencyAudit/Tempo.DependencyAudit.csproj" />
   </Folder>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/Tempo.Benchmarks/Tempo.Benchmarks.csproj" />
