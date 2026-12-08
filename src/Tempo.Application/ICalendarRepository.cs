@@ -18,6 +18,12 @@ public interface ICalendarRepository
 
     Task UpsertEventAsync(CalendarEvent calendarEvent, CancellationToken ct = default);
 
+    /// <summary>
+    /// Marks an event deleted without removing it. Returns false when the event does not exist or was
+    /// already deleted, so a caller can tell "nothing to delete" from "deleted now".
+    /// </summary>
+    Task<bool> SoftDeleteAsync(EventId id, Instant now, CancellationToken ct = default);
+
     /// <summary>Returns zero or one events; a stored row that cannot be mapped comes back as a rejection.</summary>
     Task<QueryResult<CalendarEvent>> GetEventAsync(EventId id, CancellationToken ct = default);
 
