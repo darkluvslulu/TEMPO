@@ -26,7 +26,9 @@ public sealed class SqliteConnectionFactory
         var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync(ct);
         await using var cmd = connection.CreateCommand();
-        cmd.CommandText = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;";
+        // busy_timeout makes a concurrent writer wait instead of failing instantly with SQLITE_BUSY;
+        // the WAL journal lets readers proceed while a writer holds the write lock.
+        cmd.CommandText = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;";
         await cmd.ExecuteNonQueryAsync(ct);
         return connection;
     }
