@@ -57,6 +57,31 @@ Deliberately not changed: `SampleEventSource` still allocates a fresh list and a
 because it is visual-development fixture data, never used against real calendars; optimising it would
 make the sample generator harder to read for no user-visible gain.
 
+### Calendar page construction — after phase 9 (all-day model change)
+
+Phase 9 routed the per-day splitter through `AllDaySpan.Days` and rewrote `EventTiming.CreateTimed`. The
+splitter now enumerates a clipped `LocalDate` range for all-day events instead of subtracting days, so this run
+confirms the correctness fix did not cost throughput.
+
+Environment: Linux x64 container, Intel Xeon 2.90 GHz (1 CPU), .NET SDK 10.0.404, .NET 10.0.15, default job
+(not `--job short`), 9 benchmarks, total run 5 m 30 s. Commit: `67737d3`.
+
+| View   | Mean      | Median    | P95       | Allocated | Change vs phase 4 |
+|------- |----------:|----------:|----------:|----------:|:------------------|
+| Day    |  2.102 us |  2.070 us |  2.166 us |   5.23 KB | within noise      |
+| Week   | 11.722 us | 11.732 us | 12.011 us |  27.23 KB | within noise      |
+| Month  | 57.514 us | 57.523 us | 58.326 us | 121.99 KB | within noise      |
+| Year   | 85.648 us | 85.832 us | 87.692 us | 284.19 KB | 2.6% faster       |
+| Agenda | 55.259 us | 55.297 us | 57.023 us | 116.99 KB | 1.4% faster       |
+
+In-memory store: `LookupById` 2.3 ns (1 000 events) / 2.8 ns (100 000 events); `MutateTitle` 19.2 ns / 23.0 ns,
+120 B allocated. All are far inside the 0.1 ms objective.
+
+BenchmarkDotNet flagged bimodal distributions for `LookupById`, `MutateTitle` and `CalendarPageBenchmarks.Build`
+on this single-core container. That is a property of the measurement environment, not of the change: the
+medians and p95 values are stable across runs and the comparison above uses the same environment for both
+tables.
+
 ## Reproducing
 
 ```

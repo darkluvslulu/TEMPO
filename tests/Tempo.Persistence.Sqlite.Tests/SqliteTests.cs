@@ -52,11 +52,12 @@ public class RepositoryTests
         await repo.UpsertEventAsync(ev);
 
         var loaded = await repo.GetEventAsync(ev.Id);
-        Assert.NotNull(loaded);
-        var timed = Assert.IsType<EventTiming.Timed>(loaded!.Timing);
+        Assert.Empty(loaded.Rejected);
+        var stored = Assert.Single(loaded.Items);
+        var timed = Assert.IsType<EventTiming.Timed>(stored.Timing);
         Assert.Equal(s, timed.Start);
         Assert.Equal(e, timed.End);
-        Assert.Equal("Standup", loaded.Title);
+        Assert.Equal("Standup", stored.Title);
     }
 
     [Fact]
@@ -72,7 +73,8 @@ public class RepositoryTests
         await repo.UpsertEventAsync(ev);
 
         var loaded = await repo.GetEventAsync(ev.Id);
-        Assert.Equal(timing, loaded!.Timing);
+        Assert.Empty(loaded.Rejected);
+        Assert.Equal(timing, Assert.Single(loaded.Items).Timing);
     }
 
     [Fact]
@@ -92,8 +94,8 @@ public class RepositoryTests
         var from = At(1, 0).ToInstant();
         var to = At(10, 0).ToInstant();
         var result = await repo.GetTimedEventsAsync(from, to);
-        Assert.Single(result);
-        Assert.Equal("in", result[0].Title);
+        Assert.Empty(result.Rejected);
+        Assert.Equal("in", Assert.Single(result.Items).Title);
     }
 
     [Fact]
@@ -108,8 +110,9 @@ public class RepositoryTests
 
         var renamed = await svc.RenameEventAsync(ev.Id, "New");
         var loaded = await repo.GetEventAsync(ev.Id);
-        Assert.Equal("New", loaded!.Title);
-        Assert.Equal(2, loaded.Revision);
-        Assert.Equal(renamed!.Revision, loaded.Revision);
+        var stored = Assert.Single(loaded.Items);
+        Assert.Equal("New", stored.Title);
+        Assert.Equal(2, stored.Revision);
+        Assert.Equal(renamed!.Revision, stored.Revision);
     }
 }

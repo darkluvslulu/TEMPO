@@ -33,12 +33,10 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
           global-json-file: global.json
-      - name: Restore
-        run: dotnet restore Tempo.slnx
-
-      - name: Dependency vulnerability audit (direct + transitive)
-        shell: pwsh
-        run: ./scripts/audit-deps.ps1
+      # Locked mode: a package version that changed without its packages.lock.json being regenerated
+      # fails here (NU1004) instead of resolving differently on CI than it did on the author's machine.
+      - name: Restore (locked)
+        run: dotnet restore Tempo.slnx --locked-mode
 
       # Fails on any formatting drift, so style review never becomes a human argument on a pull request.
       - name: Formatting
@@ -47,6 +45,19 @@ jobs:
       # Directory.Build.props sets TreatWarningsAsErrors, so analyzer findings fail this step.
       - name: Build (analyzers as errors)
         run: dotnet build Tempo.slnx --no-restore -c Release
+
+      # Fail-closed: exit 1 means vulnerabilities found, exit 2 means the audit could not be completed
+      # (feed down, timeout, unparseable output). Both fail the job; only exit 0 is "clean".
+      - name: Dependency vulnerability audit (direct + transitive)
+        run: dotnet run --project tools/Tempo.DependencyAudit -c Release --no-build -- --target Tempo.slnx --json artifacts/deps/audit.json
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: dependency-audit
+          path: artifacts/deps/audit.json
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Test
         run: dotnet test Tempo.slnx --no-build -c Release --logger "trx;LogFileName=results.trx" --results-directory TestResults

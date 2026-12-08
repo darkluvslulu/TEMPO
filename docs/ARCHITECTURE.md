@@ -18,14 +18,29 @@ UI, business logic, persistence and network are strictly separated. Dependencies
 | Tempo.ImportExport | ICS (placeholder) | Domain |
 | Tempo.Notifications | Reminders (placeholder) | Application |
 | Tempo.Server | ASP.NET Core host (health endpoint only) | Domain, Sync.Protocol |
-| Tempo.Desktop | Avalonia MVVM shell, composition root | Application, Persistence.Sqlite, Sync.Client, Diagnostics |
+| Tempo.Desktop | Avalonia MVVM shell, composition root, event projection | Domain, Application, Persistence.Sqlite, Sync.Client, Diagnostics |
 
-Rules are enforced by `Tempo.Architecture.Tests`.
+Rules are enforced by `Tempo.Architecture.Tests`, which reads the project list from `Tempo.slnx` rather than
+a hand-maintained copy. Adding a project to the solution therefore fails the rule test until a human writes its
+entry in `DependencyRuleTests.Allowed` and in the table above — an undeclared project is a violation, not an
+unconstrained one. A rule for a project that is no longer in the solution also fails, so the table cannot drift
+by omission. Test, tool and benchmark projects are outside the check by a documented policy (they exist to
+verify the shipped projects and may reference any of them), not by silently skipping whatever is inconvenient.
 
-The event model is the one place where these layers currently disagree: `CalendarEvent` (domain),
-`UserEvent` (desktop store) and `SampleEvent` (fixtures) are three shapes for the same thing, with no mapper
-between them. [EVENT_MODEL.md](EVENT_MODEL.md) is the reviewed design for consolidating them; it has not been
-implemented.
+The event model is the one place where these layers still disagree: `CalendarEvent` (domain), `UserEvent`
+(desktop store) and `SampleEvent` (fixtures) are three shapes for the same thing, with no mapper between them.
+The timing rules that make them disagree — all-day inclusivity and DST resolution — are now implemented once in
+`Tempo.Domain` and shared by the domain, the SQLite mapper and the desktop splitter; [EVENT_MODEL.md](EVENT_MODEL.md)
+records the contract and the staged migration that removes the remaining duplication.
+
+## Failure handling
+
+- **Reads report, they do not repair.** Repository reads return `QueryResult<T>` (items plus rejections), and
+  `ScanEventsAsync` covers rows no range query would return. See [DATABASE.md](DATABASE.md).
+- **Startup never blocks the UI thread.** The window is created first; migration and the diagnostic scan run on
+  the thread pool and are logged with their outcome, including "running without persistence" when they fail.
+- **Build gates fail closed.** The dependency audit distinguishes *clean* from *could not verify* and only the
+  former is green; locked restores reject a version that changed without its lock file.
 
 ## Decisions
 - **Time model:** all-day = `LocalDate` range (inclusive end, no zone); timed = `ZonedDateTime` start/end. Persisted as UTC milliseconds + IANA zone id, so the original zone survives. Millisecond storage truncates sub-ms precision (acceptable for calendar use; revisit if sync needs ticks).

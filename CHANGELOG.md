@@ -3,12 +3,40 @@
 Format: Keep a Changelog. Versioning: SemVer.
 
 All entries below were verified in this environment with the .NET SDK 10.0.404 on Windows-targeted net10.0
-projects: `dotnet build Tempo.slnx -c Release` succeeds with zero warnings, `dotnet test` passes 193 tests
-across four projects, and `dotnet format --verify-no-changes` reports no differences.
+projects: `dotnet build Tempo.slnx -c Release` succeeds with zero warnings, `dotnet test` passes 277 tests
+across five projects, and `dotnet format --verify-no-changes` reports no differences.
 
 ## [Unreleased]
 
 ### Fixed
+
+- **One unreadable database row no longer hides the rest of the calendar.** Reads map every row independently
+  and return `QueryResult<T>` — the records that mapped plus a `RecordRejection` per row that did not, naming
+  the table, primary key, a machine-readable reason and the offending value. A missing time zone, a malformed
+  date, a reversed all-day range, an unknown `timing_kind` and a malformed id are distinguished instead of
+  surfacing as one `FormatException`. Rejected rows are never modified or deleted. `ScanEventsAsync` finds rows
+  no range query would return (a `24/12/2026` date sorts outside every window), and startup logs one line per
+  rejection plus a summary warning. Details: `docs/DATABASE.md`.
+- **Multi-day all-day events no longer lose their final day.** The splitter and the documented mapping rule
+  disagreed: one treated the end date as inclusive, the other subtracted a day at midnight. `AllDaySpan` is now
+  the single authority — an inclusive `LocalDate` pair with a `DayCount` and a window-clipped `Days`
+  enumeration — and only the explicit `IsAllDay` flag selects the rule, never a midnight timestamp. A timed
+  midnight-to-midnight event is no longer mistaken for an all-day event. Details: `docs/EVENT_MODEL.md`.
+- **Wall-clock times in a DST gap resolve deterministically.** `EventTiming.CreateTimed` uses NodaTime's
+  `InZoneLeniently`: a time that does not exist moves forward by the gap length, an ambiguous time takes the
+  earlier offset, and if both ends land in the same gap the end is recomputed from the intended wall-clock
+  duration so a 30-minute event never becomes zero-length. Tested on `America/New_York`, `Australia/Sydney` and
+  the thirty-minute `Australia/Lord_Howe`.
+- **Startup no longer blocks the UI thread on the database.** Migration and the diagnostic scan run on the
+  thread pool after the window is created; a failure is logged with its reason and reported as "running without
+  persistence" instead of being swallowed by a `catch` that only wrote a log line.
+- **The dependency audit fails closed.** The PowerShell gate failed only when the human-readable output
+  contained a specific sentence, so an unreachable feed, a timeout or a changed format produced a green build.
+  `tools/Tempo.DependencyAudit` reads the JSON and distinguishes Clean (exit 0), Vulnerable (exit 1) and
+  CannotVerify (exit 2) — only 0 is green, and `--json` records `outcome` and `verified`.
+- **A new project can no longer bypass the architecture rules.** The rule test discovers projects from
+  `Tempo.slnx` instead of a hard-coded list; an undeclared project is a violation, and a rule for a project that
+  no longer exists is a violation too.
 
 - **Month and year navigation no longer drift.** Paging kept the clamped date instead of the date the user had
   chosen, so 31 March → next → previous landed on 30 March, and 29 February 2028 → next → previous landed on
@@ -21,6 +49,24 @@ across four projects, and `dotnet format --verify-no-changes` reports no differe
   `ContrastTests`, which reads the actual brush definitions. See `docs/DESIGN_SYSTEM.md`.
 
 ### Changed
+
+- **NodaTime 3.2.2 → 3.3.7, carrying IANA TZDB 2026f** (was 2025b). Stale zone data was invisible to the
+  vulnerability audit and the test suite. `TzdbFreshnessTests` pins the minimum verified release and asserts the
+  Cuba no-fall-back change that only exists in 2026f, so a package that claims the version but carries older
+  data fails too. See `docs/DEPENDENCIES.md`.
+- **Restores are lock-file pinned.** Every project commits `packages.lock.json` and CI restores with
+  `--locked-mode`; a version that changes without its lock file fails with NU1004. Verified by reverting NodaTime
+  to 3.3.6 and observing the rejection, then restoring it.
+- **Reads return `QueryResult<T>`.** `ICalendarRepository`'s read methods now return items plus rejections rather
+  than throwing on the first bad row; call sites assert completeness where they need it.
+- **`CalendarService.RenameEventAsync` distinguishes *unreadable* from *missing*.** An unreadable record no
+  longer looks like an absent one, which would have created a duplicate on rename.
+- **Connections set `PRAGMA busy_timeout = 5000`**, so a reader waits for a writer instead of failing
+  immediately with `SQLITE_BUSY`.
+- **`Tempo.Desktop` declares its `Tempo.Domain` reference** instead of relying on a transitive compile
+  reference; the architecture table records why (the desktop projects domain events into the per-day view
+  model).
+- **Unused `Serilog.Sinks.Console` version removed** from central package management.
 
 - **Year view costs a fifth of what it did.** It built an `EventItem` — with layout, brushes and commands — for
   every event in the year just to know which days get a dot; it now projects dates into a `HashSet`. Page
@@ -37,6 +83,25 @@ across four projects, and `dotnet format --verify-no-changes` reports no differe
   `date` → `day`), and implementations match their interfaces (CA1716/CA1725).
 
 ### Added
+
+- **`docs/SECURITY.md`** — supply-chain controls, data integrity as a security property, secrets hygiene and the
+  limitations that remain (no repository-level secret scanning from a workflow, no signed releases).
+- **`tests/Tempo.Persistence.Sqlite.Tests` corruption and reliability suites** (17 cases): unknown time zone,
+  non-ISO date, reversed all-day range, equal timed range, unknown `timing_kind`, NULL paired columns,
+  malformed id, unreadable row, many invalid rows in one table, empty database, large range, a scan that sees
+  rows no range query returns, `busy_timeout`/WAL PRAGMAs, a read during a held write lock and a foreign-key
+  violation.
+- **`tests/Tempo.Domain.Tests` all-day and DST suites** (21 cases): `DayCount` for single-day, two-day,
+  month-spanning, year-spanning, leap-day and whole-month events; window clipping; and the DST table on real
+  IANA zones (gap, half-hour gap, overlap in both hemispheres, transition-crossing, midnight-to-midnight,
+  invalid inputs). A further 4 cases in `TzdbFreshnessTests` pin the shipped timezone data.
+- **`tests/Tempo.Desktop.Tests` splitter and startup suites** (15 cases): one-day, two-day, month-spanning and
+  year-spanning all-day events keep their final day; a timed event ending at midnight belongs to the previous
+  day; midnight-to-midnight is not all-day; a timed event across midnight splits into consecutive days; startup
+  reports a corrupt row with table/id/reason while the valid row stays visible and the bad row is untouched
+  across repeated starts.
+- **`tests/Tempo.DependencyAudit.Tests`** (16 cases) and six reproducibility tests in `Tempo.Architecture.Tests`
+  (13 cases in that project) — see the entries above.
 
 - **Navigation round-trip tests** (59 cases) over month ends, leap days, year boundaries and view transitions,
   asserting that next-then-previous restores the original date and that navigation never mutates the selected
@@ -65,10 +130,13 @@ across four projects, and `dotnet format --verify-no-changes` reports no differe
   (GHSA-xrw6-gwf8-vvr9). NuGet Audit covers transitive packages; CI gates on any advisory; a runtime test
   asserts the native SQLite version. `dotnet list package --vulnerable --include-transitive` reports none.
   Details: `docs/DEPENDENCIES.md`.
-- **Repository settings.** Private vulnerability reporting, secret scanning with push protection, Dependabot
-  alerts and Dependabot security updates are enabled; `main` requires a pull request with passing checks and
-  restricted direct pushes. See `SECURITY.md`.
+- **Repository settings.** Dependabot alerts and security updates are enabled, `main` requires a pull request
+  with passing checks, and direct pushes are restricted. Secret scanning and push protection are repository
+  settings that this repository's automation cannot enable — the API rejects the request for them — so they are
+  recorded as a known gap in `docs/SECURITY.md` rather than claimed as coverage.
 - P/Invoke to `user32.dll` is restricted to the system directory (CA5392).
+- **New in this release:** a fail-closed dependency audit, lock-file pinned restores and current IANA timezone
+  data. See `docs/SECURITY.md` and `docs/DEPENDENCIES.md`.
 
 ## [0.1.0] - Milestone 1
 
