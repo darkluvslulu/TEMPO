@@ -9,9 +9,41 @@ public sealed record CalendarOption(string Name, int Palette)
     public Avalonia.Media.IBrush Accent => ViewModels.EventPalette.Get(Palette).Accent;
 }
 
-public sealed record ReminderOption(string Label, int? MinutesBefore);
+public sealed record ReminderOption(string Label, int? MinutesBefore)
+{
+    /// <summary>The choices the editor offers, in the order it shows them.</summary>
+    public static readonly IReadOnlyList<ReminderOption> All =
+    [
+        new("None", null), new("At time of event", 0), new("5 minutes before", 5),
+        new("15 minutes before", 15), new("30 minutes before", 30),
+        new("1 hour before", 60), new("1 day before", 1440),
+    ];
 
-/// <summary>An event created in the running app. Lives in memory only; nothing is persisted or synced.</summary>
+    /// <summary>The option matching a stored reminder, so a value the list does not contain still shows.</summary>
+    public static ReminderOption For(int? minutesBefore) =>
+        minutesBefore is not { } minutes
+            ? All[0]
+            : All.FirstOrDefault(o => o.MinutesBefore == minutes) ?? new ReminderOption($"{minutes} minutes before", minutes);
+}
+
+/// <summary>
+/// What the calendar screen needs from event storage. <see cref="InMemoryEventStore"/> implements it for
+/// sample and test data; <see cref="PersistentEventStore"/> implements it over SQLite.
+/// </summary>
+public interface IEventDraftStore : ISampleEventSource
+{
+    UserEvent? Find(Guid id);
+    void Replace(UserEvent updated);
+    bool Remove(Guid id);
+    /// <summary>Every event, for search, which lists events rather than days.</summary>
+    IReadOnlyList<SampleEvent> GetAll();
+}
+
+/// <summary>
+/// The editor's draft shape: wall-clock times, a palette entry and a reminder option, which is what the UI
+/// binds to. It is a view model, not a second event model — persistence converts it through
+/// <see cref="CalendarEvent"/> and never stores a <see cref="UserEvent"/> as such.
+/// </summary>
 public sealed record UserEvent(
     string Title,
     DateTime Start,
@@ -30,7 +62,7 @@ public sealed record UserEvent(
     public int Palette => ColorIndex ?? Calendar.Palette;
 }
 
-public sealed class InMemoryEventStore : ISampleEventSource
+public sealed class InMemoryEventStore : ISampleEventSource, IEventDraftStore
 {
     private readonly List<UserEvent> _events = [];
 
@@ -91,6 +123,14 @@ public sealed class InMemoryEventStore : ISampleEventSource
             e.IsAllDay ? TimeOnly.MinValue : TimeOnly.FromDateTime(e.Start),
             e.IsAllDay ? TimeOnly.MinValue : TimeOnly.FromDateTime(e.End),
             e.IsAllDay, e.Palette, e.Id, e.Location, e.Description)).ToList();
+}
+
+/// <summary>The sample stream in a real calendar: generated events must never be mistaken for stored ones.</summary>
+public sealed class EmptyEventSource : ISampleEventSource
+{
+    public static EmptyEventSource Instance { get; } = new();
+
+    public IReadOnlyList<SampleEvent> GetEvents(DateOnly from, DateOnly toInclusive) => [];
 }
 
 public sealed class CompositeEventSource(params ISampleEventSource[] sources) : ISampleEventSource

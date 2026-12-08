@@ -9,14 +9,48 @@ Embedded `Migrations/NNNN_name.sql`, applied in ordinal order, each in a transac
 
 Migration runs at startup, after the window exists and never on the UI thread (`DatabaseStartup.InitialiseAsync`,
 see [ARCHITECTURE.md](ARCHITECTURE.md)). A database that cannot be opened or migrated does not stop the app: it
-is logged with its reason and TEMPO says it is running without persistence.
+is logged with its reason and the window says it is running without persistence.
 
-## Schema v1
+### Verified history
+
+`schema_migrations` stores `version`, `applied_utc` and `checksum`. The checksum is SHA-256 over the migration
+text normalised for line endings (CRLF and CR become LF) and a leading BOM, recorded lower-case hex. Every run
+recomputes it for each already-applied version and stops with `MigrationIntegrityException` on a mismatch. That
+is deliberate: a changed migration file means the schema on disk may not be the schema the code expects, and
+continuing would build on a false assumption. Rows written before checksums existed are adopted once with a
+baseline recorded in `migration_notes`; that is adoption, not a rewrite of a mismatched checksum.
+
+`migration_notes(version, note, recorded_utc)` records anything about a migration that is not evident from the
+schema, so an operator can see why a run did something unusual.
+
+### Backups before a schema change
+
+When the ledger already has rows — a fresh database has nothing to protect — `SqliteBackupService` takes an
+online backup through SQLite's backup API before any migration writes. A file copy is not used: with WAL, a
+copy of the `.db` alone can be missing committed pages. The backup is verified with `PRAGMA integrity_check`,
+hashed with SHA-256 and given a sidecar `.json` (`"Format": "tempo-backup/1"`) recording the source and target
+versions. Files are named `tempo-{yyyyMMddTHHmmssfffZ}-from-{source}-to-{target}.db` under `<db dir>/backups`,
+retention 10, and the newest is never pruned. If the backup fails, the migration does not start.
+
+### Restoring one
+
+`DatabaseRecovery` restores a verified backup over a damaged database. It refuses when the target has newer
+migrations or later writes than the backup (`MAX(updated_ms)`), unless the caller explicitly passes
+`allowNewerTarget`; it preserves the replaced file rather than deleting it; it removes stale `-wal`/`-shm`
+sidecars, because a stale WAL replayed over a restored file would corrupt it; and it appends one JSON line per
+restore to `recovery-audit.jsonl` in the backup directory. This is a restore, not a migration rollback, and it
+never runs automatically.
+
+## Schema
 
 - `calendars(id, name, color_hex, time_zone_id)`
-- `events(id, calendar_id, title, notes, location, timing_kind, start_utc_ms, end_utc_ms, tz_id, start_date, end_date, revision, created_ms, updated_ms)`
+- `events(id, calendar_id, title, notes, location, timing_kind, start_utc_ms, end_utc_ms, tz_id, start_date, end_date, revision, created_ms, updated_ms, deleted_ms, reminder_minutes, color_hex)`
   - `timing_kind` 0 = timed (utc ms + tz), 1 = all-day (ISO dates, inclusive end).
-  - Partial indexes for timed and all-day range queries.
+  - Partial indexes for timed and all-day range queries, plus `ix_events_alive` for rows not deleted.
+  - `deleted_ms` is a soft delete: the row stays, queries exclude it, and a deletion is therefore reversible.
+  - `reminder_minutes` is an offset in minutes; `NULL` means no reminder, `0` means at the time of the event.
+  - `color_hex` is `#RRGGBB` for this event only; `NULL` means it follows its calendar.
+  - `schema_migrations` and `migration_notes` record what ran and why.
 
 ## Reading a row that cannot be interpreted
 
@@ -71,22 +105,27 @@ so file handles are released deterministically on shutdown and in tests.
 ## Integrity constraints
 
 `timing_kind` is constrained to `0`/`1`, and `calendar_id` has a foreign key with `ON DELETE CASCADE`. The
-pairing of `timing_kind` with its columns is *not* enforced by a `CHECK`: a row with `timing_kind = 0` and a
-NULL `start_utc_ms` is accepted by SQLite and rejected at mapping time with `MissingField`. Adding that `CHECK`
-requires a table rebuild and is deferred until the event-model migration (stage 1) reviews data preservation and
-rollback, as [EVENT_MODEL.md](EVENT_MODEL.md) requires.
+pairing of `timing_kind` with its columns is *not* enforced by a `CHECK` or a trigger. SQLite cannot add a
+`CHECK` to an existing table without rebuilding it, and a trigger would also reject rows written by another
+tool or an older build — including the deliberately malformed rows the fault-isolation tests need in order to
+prove that one bad record cannot hide the rest of a calendar. Ambiguity is therefore detected where it matters:
+`EventMapper` reads `timing_kind` first, ignores the other column set, and reports the row with `MissingField`
+rather than guessing. `Migrations/0002` records this decision next to the schema.
 
 ## Known gaps
 
 Recorded because they are real risks, not because they are imminent:
 
-- Applied migrations are recorded by version but not by checksum, so an edited migration file is not detected.
-- No pre-migration backup and no rollback path for a partially applied migration. A migration runs in a
-  transaction, so a failure leaves the previous version, but there is no snapshot of the file to restore.
-- No delete API on `ICalendarRepository`, and no tombstone column. Deletes must become soft deletes when sync
-  lands, so they will need a migration and a sync-visible row rather than a `DELETE`.
-- Startup migration is not guarded against two processes starting at once; `busy_timeout` makes the second wait,
-  but two migrations racing on the same file is not a defined scenario.
+- **No repair path.** A rejected row is reported and left untouched. There is no UI that shows the row and
+  writes a corrected value, and that needs its own migration and an explicit user action.
+- **Concurrent startup is undefined.** Two processes starting at once are not serialised by a lock; the second
+  waits on `busy_timeout`, but two migrations racing on the same file is not a defined scenario. Migrations are
+  idempotent per version, which narrows but does not remove the risk.
+- **Restore is not exposed in the UI.** `DatabaseRecovery` is tested and callable, but the window only reports
+  the problem; choosing a backup is a deliberate, confirmed action that has not been built.
+- **WAL is not checkpointed on shutdown.** The data is durable, and backups use the online API so they are
+  complete, but no explicit `wal_checkpoint(TRUNCATE)` runs at exit.
+- **Deleted rows accumulate.** Soft deletes are reversible by design; nothing purges them yet.
 
 ## Planned
 

@@ -11,13 +11,34 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
     // The selected position. Paging keeps its month/day intent; only an explicit date choice resets it.
     private CalendarAnchor _anchor = CalendarAnchor.From(DateOnly.FromDateTime(DateTime.Today));
 
-    private readonly InMemoryEventStore _store = new();
+    private readonly IEventDraftStore _store;
+    private readonly PersistentEventStore? _persistentStore;
+    private readonly Action<Action> _dispatch;
     private readonly HashSet<SampleKey> _movedSamples = [];
     private readonly ISampleEventSource _source;
+    private int _loadGeneration;
+    private Task _pendingLoad = Task.CompletedTask;
 
-    public MainViewModel()
+    /// <summary>Sample data only: the shape the tests and the visual design were built against.</summary>
+    public MainViewModel() : this(null, includeSamples: true, dispatch: null)
     {
-        _source = new CompositeEventSource(new SuppressedSampleSource(new SampleEventSource(), _movedSamples), _store);
+    }
+
+    /// <summary>
+    /// <paramref name="store"/> is the real event store or null for a fresh in-memory one. Sample events are
+    /// generated for design work and tests; a real calendar passes <paramref name="includeSamples"/> false so
+    /// fabricated events never appear beside a user's own. <paramref name="dispatch"/> marshals background
+    /// completions onto the UI thread; without one they run inline, which is what the tests want.
+    /// </summary>
+    public MainViewModel(IEventDraftStore? store, bool includeSamples = true, Action<Action>? dispatch = null)
+    {
+        _store = store ?? new InMemoryEventStore();
+        _persistentStore = store as PersistentEventStore;
+        _dispatch = dispatch ?? (static action => action());
+        var samples = includeSamples
+            ? new SuppressedSampleSource(new SampleEventSource(), _movedSamples)
+            : EmptyEventSource.Instance as ISampleEventSource;
+        _source = includeSamples ? new CompositeEventSource(samples, _store) : _store;
         Editor = new EventEditorViewModel(_store, OnEventSaved);
         Items =
         [
@@ -34,7 +55,7 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
         TodayCommand = new RelayCommand(GoToday);
         NewEventCommand = new RelayCommand(() => Editor.Open(_anchor.Date));
         Mini = new MiniCalendarViewModel(_source, _anchor.Date, GoTo);
-        Search = new SearchViewModel(new SuppressedSampleSource(new SampleEventSource(), _movedSamples), _store.GetAll, () => _anchor.Date, GoTo);
+        Search = new SearchViewModel(samples, _store.GetAll, () => _anchor.Date, GoTo);
         Settings = new SettingsViewModel();
         Confirm = new ConfirmViewModel();
         Menu = new EventMenuViewModel(this, Editor.Calendars);
@@ -113,7 +134,7 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
     {
         if (((IEventScheduler)this).Resolve(item) is not { } source) return;
         var copy = source with { Id = Guid.NewGuid() };
-        _store.Add(copy);
+        _store.Replace(copy);
         Refresh();
         (CurrentPage as CalendarPageViewModel)?.SelectOwner(copy.Id);
     }
@@ -192,6 +213,98 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
         Refresh();
         (CurrentPage as CalendarPageViewModel)?.SelectOwner(updated.Id);
     }
+    public ICommand DismissStatusCommand { get; } = new RelayCommand(() => { });
+
+    /// <summary>True when a persistent store finished loading; the in-memory design store is always ready.</summary>
+    public bool IsReady => _persistentStore?.IsReady ?? true;
+
+    /// <summary>The banner text, or empty when there is nothing to say.</summary>
+    public string StatusMessage { get; private set; } = "";
+
+    public bool HasStatus => StatusMessage.Length > 0;
+
+    /// <summary>Calendars known to the persistent store; zero for the design-time store.</summary>
+    public int CalendarCount => _persistentStore?.Catalog.Calendars.Count ?? 0;
+
+    /// <summary>Stored records the last load refused to interpret.</summary>
+    public int RejectedRecordCount => _persistentStore?.Rejections.Count ?? 0;
+
+    /// <summary>True when the banner reports a failure rather than a warning.</summary>
+    public bool StatusIsError { get; private set; }
+
+    /// <summary>
+    /// Opens and migrates the database, loads the calendars and the visible window, then says on screen what
+    /// happened. A failure is stated as a failure: an unreadable database must never look like an empty calendar.
+    /// </summary>
+    public async Task InitialiseAsync(string databasePath, CancellationToken cancellationToken = default)
+    {
+        if (_persistentStore is null)
+        {
+            SetStatus("", isError: false);
+            return;
+        }
+
+        PersistentEventStore store = _persistentStore;
+        store.SaveFailed += message => _dispatch(() => SetStatus(message, isError: true));
+
+        var startup = await DatabaseStartup.InitialiseAsync(databasePath, cancellationToken).ConfigureAwait(false);
+        if (!startup.Succeeded)
+        {
+            _dispatch(() => SetStatus(
+                $"TEMPO could not open its database ({startup.FailureMessage}). Events created now will not be saved.",
+                isError: true));
+            return;
+        }
+
+        if (!await store.InitialiseAsync(cancellationToken).ConfigureAwait(false))
+        {
+            _dispatch(() => SetStatus(store.Failure ?? "Calendars could not be loaded.", isError: true));
+            return;
+        }
+
+        await store.EnsureLoadedAsync(_anchor.Date, cancellationToken).ConfigureAwait(false);
+
+        _dispatch(() =>
+        {
+            Editor.SetCalendars(store.Catalog.Calendars
+                .Select(c => new CalendarOption(c.Name, EventPalette.IndexOfHex(c.ColorHex) ?? 0))
+                .ToList());
+            PublishStatus();
+            OnChanged(nameof(IsReady));
+            Redraw();
+        });
+    }
+
+    private void SetStatus(string message, bool isError)
+    {
+        StatusMessage = message;
+        StatusIsError = isError;
+        OnChanged(nameof(StatusMessage));
+        OnChanged(nameof(HasStatus));
+        OnChanged(nameof(StatusIsError));
+    }
+
+    /// <summary>Re-derives the banner from the store's state, keeping a failure on screen until it is dismissed.</summary>
+    private void PublishStatus()
+    {
+        if (_persistentStore is null) return;
+        if (!_persistentStore.IsReady)
+        {
+            SetStatus(_persistentStore.Failure ?? "The calendar database is not available.", isError: true);
+            return;
+        }
+
+        if (StatusIsError) return;
+
+        var rejected = _persistentStore.Rejections.Count;
+        SetStatus(
+            rejected == 0
+                ? ""
+                : $"{rejected} stored record{(rejected == 1 ? "" : "s")} could not be read and are not shown. " +
+                  "They have been left untouched; see the log for details.",
+            isError: false);
+    }
+
     public ICommand NewEventCommand { get; }
 
     public IReadOnlyList<NavItem> Items { get; }
@@ -248,10 +361,46 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
         Refresh();
     }
 
+    /// <summary>Rebuilds the page from the current anchor, then loads that window if it is not cached yet.</summary>
     private void Refresh()
+    {
+        Redraw();
+        LoadVisibleWindow();
+    }
+
+    private void Redraw()
     {
         CurrentPage = CreatePage(_selected.Mode);
         Mini?.Sync(_anchor.Date);
         OnChanged(nameof(RangeTitle));
+    }
+
+    /// <summary>
+    /// Reads the window around the visible date in the background and redraws when it arrives. The generation
+    /// counter means a slow load for a month the user has already left cannot replace the page they are on.
+    /// </summary>
+    private void LoadVisibleWindow()
+    {
+        if (_persistentStore is null) return;
+        var date = _anchor.Date;
+        var generation = ++_loadGeneration;
+        _pendingLoad = LoadWindowAsync(date, generation);
+    }
+
+    /// <summary>Completes when the load started by the last navigation has finished; for tests and shutdown.</summary>
+    public Task WhenLoadsCompleteAsync() => _pendingLoad;
+
+    private async Task LoadWindowAsync(DateOnly date, int generation)
+    {
+        PersistentEventStore store = _persistentStore!;
+        var loaded = await store.EnsureLoadedAsync(date).ConfigureAwait(false);
+        if (!loaded) return;
+
+        _dispatch(() =>
+        {
+            if (generation != _loadGeneration) return;
+            PublishStatus();
+            Redraw();
+        });
     }
 }

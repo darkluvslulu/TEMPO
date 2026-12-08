@@ -24,6 +24,12 @@ public enum RecordRejectionReason
     /// <summary>A stored identifier is not a GUID.</summary>
     MalformedIdentifier,
 
+    /// <summary>A stored reminder is negative or further ahead than the model allows.</summary>
+    InvalidReminder,
+
+    /// <summary>A stored colour override is not a #RRGGBB value.</summary>
+    InvalidColor,
+
     /// <summary>The row could not be read at all; see <see cref="RecordRejection.Detail"/>.</summary>
     UnreadableRecord
 }

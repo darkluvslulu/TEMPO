@@ -1,21 +1,19 @@
 # Event model consolidation
 
-Status: **model rules implemented; storage migration in progress.**
+Status: **implemented.** Storage holds the full model; the desktop reads and writes it.
 
-The timing rules below are implemented, enforced by tests and are now the single authority for every layer that
-touches a date: `Tempo.Domain/AllDaySpan.cs`, `Tempo.Domain/EventTiming.cs`, the SQLite mapper in
-`Tempo.Persistence.Sqlite/SqliteCalendarRepository.cs` and the desktop splitter in
-`Tempo.Desktop/State/InMemoryEventStore.cs`. The remaining consolidation (deleting `UserEvent`, projecting
-`EventItem` from `CalendarEvent`, wiring the store to SQLite) is staged and not yet done; each stage is named
-in "Staged migration" with its current state.
+The timing rules below are enforced by tests and are the single authority for every layer that touches a date:
+`Tempo.Domain/AllDaySpan.cs`, `Tempo.Domain/EventTiming.cs`, `Tempo.Persistence.Sqlite/EventMapper.cs` and the
+desktop projection in `Tempo.Desktop/State/EventProjection.cs`. What each stage of the migration produced, and
+the one thing that was deliberately kept, is recorded in "Migration status".
 
 ## Why this document exists
 
 TEMPO carries three representations of an event, written at different times for different purposes, and they
-did not agree with each other. The desktop UI cannot survive that disagreement forever: today the editor writes
-`UserEvent`, persistence writes `CalendarEvent`, and rendering reads `EventItem`, with hand-written glue in
-between that silently drops fields. This document records the compatibility rules, what is now implemented, and
-the order the rest must be migrated in.
+did not agree with each other. They now agree because the rules live in one place and the boundary between them
+is explicit: the editor drafts `UserEvent`, storage holds `CalendarEvent`, and rendering reads per-day rows
+projected from it. This document records the compatibility rules, what is implemented, and which conversions
+are lossy on purpose.
 
 ## Findings: what exists today
 
@@ -34,9 +32,10 @@ The durable, time-zone-correct model. NodaTime throughout.
 | `Revision` | `long` | local edit counter, not the sync revision |
 | `CreatedAt`, `UpdatedAt` | `Instant` | |
 
-Mutation surface: `Create(...)` and `Edit(title, timing, now)`. There is no `Edit` for notes, location,
-calendar or colour, and `ICalendarRepository` has no delete — `AddCalendarAsync`, `GetCalendarsAsync`,
-`UpsertEventAsync`, `GetEventAsync`, `GetTimedEventsAsync`, `GetAllDayEventsAsync`, `ScanEventsAsync` only.
+Mutation surface: `Create(...)`, `Edit(EventEdit, now)` as a partial edit, and `Delete(now)` as a soft delete.
+`EventEdit` carries `Change<T>` values so "leave unchanged" and "clear" are distinguishable, and a reminder,
+colour override, `DeletedAt` and `Revision` are part of the record. Storage exposes the same operations through
+`ICalendarStore`; `ICalendarRepository` remains the lower-level interface with the same reach.
 
 ### 2. `UserEvent` — `Tempo.Desktop/State/InMemoryEventStore.cs`
 
@@ -48,14 +47,14 @@ What the editor actually produces and the store holds. `DateTime`, wall-clock, n
 | `IsAllDay` | `bool` | a flag, not a union, so an all-day event still carries a time of day |
 | `Calendar` | `CalendarOption` | UI-shaped: label + palette index, not a `CalendarId` |
 | `Location`, `Description` | `string` | never null, so "no location" and "empty location" are indistinguishable |
-| `Reminder` | `ReminderOption` | UI-shaped: label + offset; `CalendarEvent` has no reminder field at all |
+| `Reminder` | `ReminderOption` | UI-shaped: label + offset; stored as `EventReminder` |
 | `Id` | `Guid` | |
-| `ColorIndex` | `int?` | per-event colour override; `CalendarEvent` has no equivalent |
+| `ColorIndex` | `int?` | per-event palette override; stored as `ColorHex` |
 
 ### 3. `SampleEvent` — `Tempo.Desktop/Sample/SampleEventSource.cs`
 
-Fixture data for visual development, and the only input `EventItem` accepts. `DateOnly`, `TimeOnly`, plus
-`Palette`, optional `OwnerId`, `Location`, `Description`.
+The per-day row the layouts draw, and the shape of deterministic design data. `DateOnly`, `TimeOnly`, plus
+`Palette`, optional `OwnerId`, `Location`, `Description`. Stored events reach it through `EventProjection`.
 
 ### 4. `EventItem` — `Tempo.Desktop/ViewModels/EventItem.cs`
 
@@ -147,16 +146,12 @@ never a fallback to UTC.
 ### Reminders and the nullable column invariant
 
 Today there is no reminder column anywhere in the schema: `CalendarEvent` has no reminder field, and
-`ReminderOption(Label, int? MinutesBefore)` lives only in the desktop store and editor. The invariant that
-already holds, and that the eventual migration must preserve, is that a reminder is an **offset**, not a
-display string: `MinutesBefore == null` means "no reminder", and the label is presentation-only and never
-persisted. A reminder at zero minutes before is therefore `0`, which is distinct from `null` — a single `0`
-sentinel would collapse the two cases and fire a notification at the moment of creation.
-
-When stage 1 adds the columns, the rule is: `reminder_offset_seconds` and `reminder_kind` are **either both
-`NULL` or both non-`NULL`**; a half-populated pair is rejected with `MissingField` rather than half-applied,
-matching the existing reject-and-report policy for every other unreadable row. Until then the editor's
-`ReminderOption("None", null)` is the only representation of "no reminder" and it never reaches storage.
+`ReminderOption(Label, int? MinutesBefore)` is the editor's choice; the domain stores `EventReminder`, an
+offset in minutes. The invariant is that a reminder is an **offset**, not a display string:
+`MinutesBefore == null` means "no reminder", and the label is presentation-only and never persisted. A reminder
+at zero minutes before is `0`, which is distinct from `null`; a single `0` sentinel would collapse the two cases
+and fire a notification at the moment of creation. `EventReminder` rejects anything outside 0–28 days, and the
+column `reminder_minutes` is nullable with the same meaning.
 
 ## Field mapping rules
 
@@ -164,12 +159,12 @@ matching the existing reject-and-report policy for every other unreadable row. U
 |---|---|---|---|
 | `UserEvent.IsAllDay = true` | `EventTiming.AllDay` | `Start.Date` to `End.Date`, **both inclusive**. No minus-one-day adjustment: the editor already writes the last day. | Implemented in `AllDaySpan` |
 | `UserEvent.IsAllDay = false` | `EventTiming.Timed` | Attach the calendar's `DateTimeZone` to both wall-clock values with the gap/overlap policy above. | Implemented in `EventTiming.CreateTimed` |
-| `CalendarEvent.Timing.AllDay` | draft | `DateOnly` fields, time portion zeroed, `IsAllDay = true`. | Stage 2 |
-| `CalendarEvent.Timing.Timed` | draft | `.LocalDateTime` from the stored zone, rejecting a wall-clock value that does not round-trip. | Stage 2 |
-| `Description` | `Notes` | One name. Keep `Notes` in the domain; rename the UI property in the same commit so the mapping is not hidden. | Stage 3 |
-| `Calendar.Name/Palette` | `CalendarId` | Resolve via the calendar table; an unknown name is an error, never a silent default. | Stage 2 |
-| `ReminderOption` | `EventReminder` | Store the offset in seconds, not a display string; `NULL` = none; offset and kind are both-or-neither. | Stage 1 |
-| `ColorIndex` | `ColorOverride` | Same meaning, renamed. | Stage 1 |
+| `CalendarEvent.Timing.AllDay` | draft | Date-only start; the draft's end is the day after the stored inclusive end, because the editor's end date is the last day it covers. | Implemented in `PersistentEventStore` |
+| `CalendarEvent.Timing.Timed` | draft | Started in the event's stored zone, so the wall clock the user typed is the wall clock they get back. | Implemented in `PersistentEventStore` |
+| `Description` | `Notes` | One name in storage (`Notes`); the draft property keeps the UI's word. | Implemented in `PersistentEventStore` |
+| `Calendar.Name/Palette` | `CalendarId` | Resolved through `CalendarCatalog` by name; an unmatched name keeps the existing id rather than inventing one. | Implemented |
+| `ReminderOption` | `EventReminder` | The offset in minutes, not a display string; `NULL` = none; `0` = at the time of the event. | Implemented |
+| `ColorIndex` | `ColorHex` | Palette index ↔ `#RRGGBB`; `NULL` means the event follows its calendar. | Implemented |
 
 ## Compatibility requirements
 
@@ -180,33 +175,31 @@ matching the existing reject-and-report policy for every other unreadable row. U
   visible result on the same screen.
 - Sample data stays deterministic and identical in appearance, so `YearTests` and `SampleEventTests` keep
   passing meaning unchanged.
-- **No migration is written until data preservation and rollback have been reviewed**, including what happens
-  to a database that is migrated twice, migrated with a partially applied migration, or opened by an older
-  build.
+- Migration `0002` has been reviewed against data preservation: nullable columns only, no rewrite, an online
+  verified backup taken first, and a documented restore path. Migrating twice is a no-op. A database opened by
+  an older build still reads, because the new columns are nullable.
 
-## Staged migration
+## Migration status
 
-Each stage is a separate commit, green on its own, with the old path deleted only after the new path is proven.
+The staged plan was designed so that each step was green on its own. What exists now:
 
-1. **Add, don't replace.** Add `Reminders`, `ColorOverride`, delete support and the wider `Edit` to
-   `CalendarEvent`, plus migration `0002`. Cover with domain and persistence tests. Nothing uses them yet.
-   *Not started — blocked on the migration review above.*
-2. **Introduce the mapper.** Add `UserEventDraft` and `EventMapper` in `Tempo.Application`, with round-trip
-   property tests over a table of awkward cases (leap day, DST gap, DST overlap, all-day single day,
-   all-day multi-day ending at midnight, event spanning a year boundary). *Not started; the timing primitives
-   it depends on are done.*
-3. **Move writes.** Route `EventEditorViewModel.Save`, `MainViewModel.RequestDelete`, drag/resize and
-   duplicate through the mapper and a single writer interface. `UserEvent` still exists but is only
-   constructed by the mapper.
-4. **Move reads.** Project `EventItem` from `CalendarEvent`. `ISampleEventSource` returns `CalendarEvent`;
-   `SampleEvent` is either deleted or reduced to a private fixture builder.
-5. **Delete the old path.** Remove `UserEvent` and any leftover mapping code. If anything still needs it,
-   that is a signal the design is incomplete, not a reason to keep both.
-6. **Wire the database.** Point the store at `ICalendarRepository`, delete the in-memory default from the
-   composition root, and add one end-to-end test that creates, edits and deletes an event across a restart.
-
-Stages 1–2 are additive and safe. Stage 3 is the point of no return for the editor and needs the most
-review. Stage 6 must not start before stages 1–5 are in `main`.
+1. **Model and schema — done.** `EventReminder`, `ColorHex`, `DeletedAt`, `Revision` and the partial `EventEdit`
+   are in the domain; migration `0002` adds the nullable columns. Nothing existing is rewritten.
+2. **The mapper — done.** `EventMapper` in `Tempo.Persistence.Sqlite` is the only place a row becomes an event
+   or an event becomes a row, with round-trip tests over leap days, DST gaps and overlaps, multi-day all-day
+   events and nullable fields.
+3. **Writes — done.** The editor saves through `IEventDraftStore`; `PersistentEventStore` converts the draft,
+   queues the write and reports a failure. Drag, resize, duplicate, recolour and delete take the same path.
+4. **Reads — done at the boundary.** `EventProjection` builds the per-day rows the layouts draw from
+   `CalendarEvent`, with `AllDaySpan` deciding the day count. `SampleEvent` survives as the layout's row type
+   and as deterministic design data; it is no longer a storage shape.
+5. **`UserEvent` retained — deliberate.** It is the editor's draft: wall-clock times, a palette index, a
+   reminder option. Deleting it would bind controls directly to persisted types. It is constructed by the
+   store's projection and consumed by the editor, never written to SQLite.
+6. **Database wired — done.** `App` composes `PersistentEventStore` over `SqliteCalendarStore`, initialises off
+   the UI thread, and runs the window with `includeSamples: false`. Seven integration tests cover create,
+   restart, all-day extent, navigation beyond the cached window, delete, an unopenable database and calendar
+   seeding.
 
 ## Testing strategy
 

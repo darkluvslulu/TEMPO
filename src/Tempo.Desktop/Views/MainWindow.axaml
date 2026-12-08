@@ -85,7 +85,7 @@
     </Border>
 
     <!-- Toolbar + canvas -->
-    <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="16">
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="12">
       <Border Grid.Row="0" Classes="glass" Padding="20,12">
         <Grid ColumnDefinitions="Auto,*,Auto,Auto">
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4">
@@ -131,7 +131,21 @@
         </Grid>
       </Border>
 
-      <Border Grid.Row="1" Classes="glass strong" ClipToBounds="True">
+      <!-- Says what is wrong with storage. Never hidden behind a calendar that merely looks empty. -->
+      <Border Grid.Row="1" Classes="glass status-banner" Padding="16,10"
+              IsVisible="{Binding HasStatus}" Classes.error="{Binding StatusIsError}"
+              AutomationProperties.Name="Calendar status">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+          <views:Icon Grid.Column="0" Kind="Alert" Size="18" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Button Grid.Column="2" Classes="glass-button icon" Command="{Binding DismissStatusCommand}"
+                  ToolTip.Tip="Dismiss" AutomationProperties.Name="Dismiss status">
+            <views:Icon Kind="Close" Size="14" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <Border Grid.Row="2" Classes="glass strong" ClipToBounds="True">
         <ContentControl Content="{Binding CurrentPage}" />
       </Border>
     </Grid>
