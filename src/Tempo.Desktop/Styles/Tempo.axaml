@@ -17,8 +17,8 @@
       <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
 
       <SolidColorBrush x:Key="PrimaryTextBrush" Color="#1E1B2E" />
-      <SolidColorBrush x:Key="SecondaryTextBrush" Color="#6B6880" />
-      <SolidColorBrush x:Key="TertiaryTextBrush" Color="#9A97AE" />
+      <SolidColorBrush x:Key="SecondaryTextBrush" Color="#605D74" />
+      <SolidColorBrush x:Key="TertiaryTextBrush" Color="#6A667E" />
 
       <LinearGradientBrush x:Key="BackdropBrush" StartPoint="0%,0%" EndPoint="100%,100%">
         <GradientStop Color="#F7F5FD" Offset="0" />
@@ -38,7 +38,7 @@
       <Color x:Key="ActionColor">#6D4DDB</Color>
       <Color x:Key="ActionHoverColor">#5B3DC8</Color>
       <Color x:Key="PrimaryTextColor">#1E1B2E</Color>
-      <Color x:Key="TertiaryTextColor">#9A97AE</Color>
+      <Color x:Key="TertiaryTextColor">#6A667E</Color>
       <Color x:Key="HairlineColor">#266A5BD6</Color>
       <Color x:Key="FieldColor">#99FFFFFF</Color>
       <Color x:Key="FieldHoverColor">#CCFFFFFF</Color>
