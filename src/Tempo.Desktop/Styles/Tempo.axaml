@@ -85,4 +85,15 @@
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="Foreground" Value="{DynamicResource TertiaryTextBrush}" />
   </Style>
+  <!-- The status banner states a storage problem in words; colour is a second signal, never the only one. -->
+  <Style Selector="Border.status-banner">
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusMd}" />
+    <Setter Property="Background" Value="{DynamicResource FieldBrush}" />
+  </Style>
+  <Style Selector="Border.status-banner.error">
+    <Setter Property="Background" Value="#1FC2415D" />
+  </Style>
+  <Style Selector="Border.status-banner.error TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+  </Style>
 </Styles>

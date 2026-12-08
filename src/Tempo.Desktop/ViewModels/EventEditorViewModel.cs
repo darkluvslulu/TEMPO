@@ -3,13 +3,16 @@ using Tempo.Desktop.State;
 
 namespace Tempo.Desktop.ViewModels;
 
-/// <summary>Drives the new-event popover. Saves to the in-memory store only.</summary>
+/// <summary>
+/// Drives the new-event popover. It writes drafts through <see cref="IEventDraftStore"/>, so the same editor
+/// serves the sample in-memory store and the persistent store without knowing which it has.
+/// </summary>
 public sealed class EventEditorViewModel : ViewModelBase
 {
     private static readonly IReadOnlyList<TimeOnly> Slots = Enumerable.Range(0, 96)
         .Select(i => TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(i * 15))).ToList();
 
-    private readonly InMemoryEventStore _store;
+    private readonly IEventDraftStore _store;
     private readonly Action<DateTime> _saved;
     private readonly Func<DateTime> _now;
     private readonly RelayCommand _save;
@@ -30,7 +33,7 @@ public sealed class EventEditorViewModel : ViewModelBase
     private ReminderOption _reminder;
     private bool _loading;
     private int? _colorOverride;
-    public EventEditorViewModel(InMemoryEventStore store, Action<DateTime> saved, Func<DateTime>? now = null)
+    public EventEditorViewModel(IEventDraftStore store, Action<DateTime> saved, Func<DateTime>? now = null)
     {
         _store = store;
         _saved = saved;
@@ -54,7 +57,19 @@ public sealed class EventEditorViewModel : ViewModelBase
         ResetFields(DateOnly.FromDateTime(_now()));
     }
 
-    public IReadOnlyList<CalendarOption> Calendars { get; }
+    /// <summary>The calendars to offer. Replaced once real calendars are loaded from the database.</summary>
+    public IReadOnlyList<CalendarOption> Calendars { get; private set; }
+
+    /// <summary>Points the editor at the calendars the database actually holds, keeping the current choice if it survived.</summary>
+    public void SetCalendars(IReadOnlyList<CalendarOption> calendars)
+    {
+        ArgumentNullException.ThrowIfNull(calendars);
+        if (calendars.Count == 0) return;
+        var current = _calendar;
+        Calendars = calendars;
+        OnChanged(nameof(Calendars));
+        SelectedCalendar = calendars.FirstOrDefault(c => c == current) ?? calendars[0];
+    }
     public IReadOnlyList<ReminderOption> Reminders { get; }
     // Instance property, not static: the editor template binds it through the view model.
     public IReadOnlyList<TimeOnly> TimeSlots { get; } = Slots;
