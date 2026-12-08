@@ -33,6 +33,15 @@ The timing rules that make them disagree — all-day inclusivity and DST resolut
 `Tempo.Domain` and shared by the domain, the SQLite mapper and the desktop splitter; [EVENT_MODEL.md](EVENT_MODEL.md)
 records the contract and the staged migration that removes the remaining duplication.
 
+## Failure handling
+
+- **Reads report, they do not repair.** Repository reads return `QueryResult<T>` (items plus rejections), and
+  `ScanEventsAsync` covers rows no range query would return. See [DATABASE.md](DATABASE.md).
+- **Startup never blocks the UI thread.** The window is created first; migration and the diagnostic scan run on
+  the thread pool and are logged with their outcome, including "running without persistence" when they fail.
+- **Build gates fail closed.** The dependency audit distinguishes *clean* from *could not verify* and only the
+  former is green; locked restores reject a version that changed without its lock file.
+
 ## Decisions
 - **Time model:** all-day = `LocalDate` range (inclusive end, no zone); timed = `ZonedDateTime` start/end. Persisted as UTC milliseconds + IANA zone id, so the original zone survives. Millisecond storage truncates sub-ms precision (acceptable for calendar use; revisit if sync needs ticks).
 - **Ids:** GUID value types, generated client-side to support offline creation.
