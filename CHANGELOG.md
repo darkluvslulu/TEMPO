@@ -3,10 +3,34 @@
 Format: Keep a Changelog. Versioning: SemVer.
 
 All entries below were verified in this environment with the .NET SDK 10.0.404 on Windows-targeted net10.0
-projects: `dotnet build Tempo.slnx -c Release` succeeds with zero warnings, `dotnet test` passes 277 tests
+projects: `dotnet build Tempo.slnx -c Release` succeeds with zero warnings, `dotnet test` passes 332 tests
 across five projects, and `dotnet format --verify-no-changes` reports no differences.
 
 ## [Unreleased]
+
+### Added
+
+- **Events are stored, not just displayed.** The desktop screen now reads and writes a real SQLite database
+  through `ICalendarStore`. `PersistentEventStore` caches the year either side of the visible date, merges a
+  reloaded window, queues writes in order and reports a failed write instead of losing it silently. Creating,
+  editing, duplicating, dragging and deleting all reach storage; the samples that the design was built on are
+  behind `includeSamples: false` so a real calendar never shows fabricated rows. Details: `docs/ARCHITECTURE.md`.
+- **The status banner tells the truth about storage.** A database that cannot be opened, a migration that fails
+  or rows TEMPO cannot read are stated in words at the top of the window and kept until dismissed, rather than
+  leaving a calendar that merely looks empty.
+- **Reminders, per-event colours and soft deletion are stored.** Migration `0002` adds nullable
+  `reminder_minutes`, `color_hex` and `deleted_ms`; nothing existing is rewritten and `NULL` keeps its old
+  meaning. `EventMapper` is the single place a row becomes an event and an event becomes a row, and a partial
+  `EventEdit` distinguishes "unchanged" from "cleared".
+- **Migration history is verified, and the schema is backed up before it changes.** Each applied migration's
+  checksum (CRLF/BOM-normalised SHA-256) is recorded and re-checked; a mismatch stops the run with
+  `MigrationIntegrityException` instead of pretending the schema is current. Before a migration changes an
+  existing database, `SqliteBackupService` takes an online backup, verifies it with `PRAGMA integrity_check`,
+  writes a SHA-256 sidecar and keeps the newest ten.
+- **A verified restore path exists.** `DatabaseRecovery` restores a checked backup over a damaged database,
+  refusing a backup newer data has since superseded, preserving the replaced file, removing stale WAL/SHM
+  sidecars and appending one JSON line per restore to `recovery-audit.jsonl`. It is a restore, never called a
+  rollback, and it is never automatic.
 
 ### Fixed
 

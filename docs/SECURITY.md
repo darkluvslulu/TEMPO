@@ -40,12 +40,18 @@ this application can do, so the following are treated as security requirements r
   scans every row and warns when the calendar is incomplete.
 - **No silent overwrite.** `RenameEventAsync` distinguishes *unreadable* from *missing* rather than treating an
   unreadable record as absent and creating a second one.
-- **Failures are visible.** A database that cannot be opened is logged with its reason and the app states it is
-  running without persistence.
+- **Failures are visible.** A database that cannot be opened is logged with its reason and stated in the
+  window's status banner, which stays until dismissed. A calendar that is empty because storage failed must not
+  look like a calendar that is empty because nothing was scheduled.
+- **Destructive operations are guarded, not automatic.** A pre-migration backup is verified before it is trusted;
+  a restore refuses a target with newer migrations or later writes unless a caller explicitly overrides, keeps
+  the file it replaced, and appends one audit line per restore. Nothing restores itself.
 
 ## Secrets and repository hygiene
 
 - No secrets in source; the `.gitignore` covers `*.db`, `*.db-wal`, `*.db-shm`, build output and local artefacts.
+- Backups live beside the database under `backups/`, carry a SHA-256 in a sidecar file so tampering or
+  truncation is detectable, and obey the same "local only" rule: they are never uploaded.
 - CI logs contain package names and versions only. The audit tool writes a JSON artefact with no environment
   details beyond the target path.
 - Error messages quote values that came from the local database (a time zone id, a date). They never contain
@@ -58,6 +64,8 @@ this application can do, so the following are treated as security requirements r
   coverage the repository does not have.
 - **No signed releases or reproducible binaries yet.** The build is deterministic and lock-file pinned, but no
   artefact signing exists.
+- **Backups are not encrypted.** They sit in the user's local application data like the database itself, so they
+  inherit its file permissions and add no protection of their own.
 - **Dependabot alerts are advisory only.** Pull requests are opened, reviewed and merged by a human; no automatic
   merge is configured, and upgrades that would break the build (Avalonia 12) stay open deliberately.
 

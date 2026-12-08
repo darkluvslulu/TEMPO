@@ -15,10 +15,11 @@ A calm, frosted-glass calendar for Windows, built with C#, .NET 10 and Avalonia.
 
 </div>
 
-> **Work in progress.** The desktop UI runs on in-memory sample data. Persistence and sync are not wired to it yet. See the [CHANGELOG](CHANGELOG.md) and [roadmap](docs/ROADMAP.md).
+> **Work in progress.** Events are now stored in a local SQLite database and survive a restart. Sync, recurrence
+> and import/export are not built yet. See the [CHANGELOG](CHANGELOG.md) and [roadmap](docs/ROADMAP.md).
 >
 > **Verified builds.** With the .NET 10 SDK (10.0.404): `dotnet build -c Release` is warning-free, `dotnet test`
-> passes 277 tests, `dotnet format --verify-no-changes` is clean, restores are lock-file pinned, the dependency
+> passes 332 tests, `dotnet format --verify-no-changes` is clean, restores are lock-file pinned, the dependency
 > audit is fail-closed, and no direct or transitive package has a known vulnerability.
 
 ## Highlights
@@ -27,6 +28,7 @@ A calm, frosted-glass calendar for Windows, built with C#, .NET 10 and Avalonia.
 - **Frosted-glass design system:** soft lavender light theme, tokens, vector icons and restrained motion that respects reduced-motion settings. See [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
 - **Direct manipulation:** drag to reschedule, resize to change duration, Esc to cancel.
 - **Full event editing:** double-click to edit, right-click menu, duplicate, recolour, move between calendars, delete with confirmation.
+- **Stored locally:** events, calendars, reminders and colours live in SQLite under `%LOCALAPPDATA%/Tempo`, written off the UI thread and checked for readability at startup.
 - **Global search:** Ctrl+F across titles, locations and notes, with highlighted matches.
 - **Keyboard first:** Ctrl+N / F / T, Ctrl+1-5 for views, arrows, Esc, Enter, Delete.
 - **Responsive:** adapts from 1000x600 up to large displays.
@@ -72,7 +74,8 @@ dotnet run --project tools/Tempo.DependencyAudit -c Release -- --target Tempo.sl
 
 ## Not yet built
 
-Recurrence, persistence wiring in the UI, sync, ICS import/export, notifications and sharing.
+Recurrence, sync, ICS import/export, notifications and sharing. A repair tool for rows TEMPO cannot read, and a
+migration history UI beyond the startup banner, are also outstanding.
 
 ## License
 
