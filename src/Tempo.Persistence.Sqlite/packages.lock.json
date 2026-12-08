@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "Microsoft.Data.Sqlite.Core": {
+        "type": "Direct",
+        "requested": "[10.0.0, )",
+        "resolved": "10.0.0",
+        "contentHash": "wPKG/Ym6tSMCo06UOZXzVfeFGzawnOZrTba/R3PfK+RhNuNELZ9I7nFns4WGTtv2kKlrlmmErgJ+kgTXHaNdHg==",
+        "dependencies": {
+          "SQLitePCLRaw.core": "2.1.11"
+        }
+      },
+      "SourceGear.sqlite3": {
+        "type": "Direct",
+        "requested": "[3.50.3, )",
+        "resolved": "3.50.3",
+        "contentHash": "0lBaPfthBC25PMZuVw2lb/a7A8N4voh82GKwXd3mrefaIqlXdeL7dV/xFOjqdyaf1Cjajzz/ZsvIJjhZzGZbiQ=="
+      },
+      "SQLitePCLRaw.config.e_sqlite3": {
+        "type": "Direct",
+        "requested": "[3.0.1, )",
+        "resolved": "3.0.1",
+        "contentHash": "cKGz4mBsvq8i9jZ9QYxkjdKH+pewChRfGRAWh4gBb/oseDlMF7F/cHxhP7PIvx9G91127P0BP3A5cMa1GVj7Dw==",
+        "dependencies": {
+          "SQLitePCLRaw.provider.e_sqlite3": "3.0.1"
+        }
+      },
+      "SQLitePCLRaw.core": {
+        "type": "Transitive",
+        "resolved": "3.0.1",
+        "contentHash": "PKRF/s7EQ6tE7sqQjsLFjKVD/W9HTo1ICW404VskPeI/hUwELFtY9C6L5lhcovCJdmf14CQyego9a9ILi+x69Q=="
+      },
+      "SQLitePCLRaw.provider.e_sqlite3": {
+        "type": "Transitive",
+        "resolved": "3.0.1",
+        "contentHash": "E/WcekAecyGLsWK2uU6FfVNl8QvVhl9onWhlAHQnnRlM858bEjCmsq2BZlcpH3iQFPkPwketZXg8G1x7dG2jaQ==",
+        "dependencies": {
+          "SQLitePCLRaw.core": "3.0.1"
+        }
+      },
+      "tempo.application": {
+        "type": "Project",
+        "dependencies": {
+          "Tempo.Domain": "[1.0.0, )"
+        }
+      },
+      "tempo.domain": {
+        "type": "Project",
+        "dependencies": {
+          "NodaTime": "[3.3.7, )"
+        }
+      },
+      "NodaTime": {
+        "type": "CentralTransitive",
+        "requested": "[3.3.7, )",
+        "resolved": "3.3.7",
+        "contentHash": "4Rc3zup1sZqtlcgkWZOsjoVbhm+RkDvxrFDJfIxi7nr32ZgzVW+zCTBr827+KG/4r5owpchUjqx8tO4K2ZtpOw=="
+      }
+    }
+  }
+}

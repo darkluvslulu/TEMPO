@@ -20,5 +20,8 @@
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
+    <!-- Every project writes packages.lock.json; CI restores in locked mode so an unintended version change
+         fails the build instead of silently resolving differently. See docs/DEPENDENCIES.md. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 </Project>

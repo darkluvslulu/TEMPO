@@ -68,6 +68,36 @@ no NU1605 downgrade or NU1107 conflict.
 `Serilog.Sinks.Console` is referenced in `Directory.Packages.props` but no project uses it; drop it with the
 next dependency commit rather than leaving an unused package version in central management.
 
+### 3c. Locked restores
+
+Every project writes a `packages.lock.json` (`RestorePackagesWithLockFile` in `Directory.Build.props`) and the
+files are committed. CI restores with `--locked-mode`, so a resolved version that differs from the committed
+lock file fails the build with **NU1004** rather than quietly producing a different graph — the case that
+matters when central package management bumps a transitive dependency that several projects share.
+
+Verified on this machine: `dotnet restore Tempo.slnx --locked-mode` succeeds against the committed files, and
+changing NodaTime from 3.3.7 to 3.3.6 fails with `NU1004: Mistmatch between the requestedVersion of a lock file
+dependency ... Lock file version [3.3.7, ), central package management version [3.3.6, )` in every project that
+consumes the package transitively.
+
+**Changing a version**
+
+1. Edit `Directory.Packages.props` only. No project references a version directly.
+2. Run `dotnet restore Tempo.slnx --force-evaluate` to regenerate the lock files.
+3. Review the lock-file diff: it should mention the package you changed and nothing else.
+4. Commit the props change and the lock files together.
+
+**Adding a package**: add the `PackageVersion` and the `PackageReference`, then step 2 onward. A new project
+gets its lock file from the first restore; commit it with the project.
+
+**Local development** needs no special flag: a normal `dotnet restore`/`dotnet build` writes lock files if they
+are missing and validates them if they are present. Only CI treats a mismatch as an error. If a lock file is
+stale locally, restore rewrites it — check `git status` before committing.
+
+**Dependabot** updates `Directory.Packages.props` and the affected lock files in the same pull request, so a
+dependency bump stays reviewable as one diff. Pull requests that touch lock files are reviewed like code: the
+diff is the evidence of what actually resolved.
+
 ### 3b. Timezone data
 
 TZDB is a dependency that the package auditor cannot see. `docs/DEPENDENCIES.md` above records the version
