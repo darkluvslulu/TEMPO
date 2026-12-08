@@ -13,7 +13,7 @@
     <PackageVersion Include="NodaTime" Version="3.2.2" />
     <!-- SQLite: Core ADO.NET provider + explicit provider config + explicitly chosen native engine.
          SourceGear.sqlite3 must stay >= 3.50.2 (GHSA-2m69-gcr7-jv3q / CVE-2025-6965). -->
-    <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="11.0.0" />
     <PackageVersion Include="SQLitePCLRaw.config.e_sqlite3" Version="3.0.1" />
     <PackageVersion Include="SourceGear.sqlite3" Version="3.50.3" />
     <!-- Transitive pin via Avalonia.FreeDesktop (GHSA-xrw6-gwf8-vvr9 / CVE-2026-39959). 0.21.x is the patched backport line. -->
