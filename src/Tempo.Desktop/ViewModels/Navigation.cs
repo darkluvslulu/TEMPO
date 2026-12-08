@@ -199,16 +199,16 @@ public sealed class CalendarPageViewModel : ViewModelBase
 
         if (mode == CalendarViewMode.Year)
         {
-            var dates = Load(source, new DateOnly(anchor.Year, 1, 1), new DateOnly(anchor.Year, 12, 31)).Keys.ToHashSet();
+            // Year only needs to know which days have events; building an EventItem per event for 365 days
+            // cost more than the rest of the page put together.
+            var dates = source.GetEvents(new DateOnly(anchor.Year, 1, 1), new DateOnly(anchor.Year, 12, 31))
+                .Select(e => e.Date)
+                .ToHashSet();
             var a = _scheduler as IEventActions;
             YearMonths = YearCalendar.Build(anchor.Year, today, dates, a is null ? null : a.ShowDay, a is null ? null : a.ShowMonth);
         }
         else YearMonths = [];
 
-        WeekdayHeaders = CalendarMath.WeekdayHeaders();
-        Hours = Enumerable.Range(0, 24)
-            .Select(h => h == 0 ? "" : DateTime.Today.AddHours(h).ToString("h tt", CultureInfo.CurrentCulture))
-            .ToList();
     }
 
     public bool HasAllDay { get; }
@@ -303,8 +303,14 @@ public sealed class CalendarPageViewModel : ViewModelBase
     public IReadOnlyList<YearMonth> YearMonths { get; }
     public bool IsMonth => Mode == CalendarViewMode.Month;
     public IReadOnlyList<MonthCell> MonthCells { get; }
-    public IReadOnlyList<string> WeekdayHeaders { get; }
+    // Built on first binding: only the views that show them should pay for formatting 31 strings.
+    private IReadOnlyList<string>? _weekdayHeaders;
+    private IReadOnlyList<string>? _hours;
+
+    public IReadOnlyList<string> WeekdayHeaders => _weekdayHeaders ??= CalendarMath.WeekdayHeaders();
     public IReadOnlyList<DayColumn> WeekDays { get; }
-    public IReadOnlyList<string> Hours { get; }
+    public IReadOnlyList<string> Hours => _hours ??= Enumerable.Range(0, 24)
+        .Select(h => h == 0 ? "" : DateTime.Today.AddHours(h).ToString("h tt", CultureInfo.CurrentCulture))
+        .ToList();
     public IReadOnlyList<int> HourSlots => CalendarMath.Slots;
 }

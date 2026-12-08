@@ -34,3 +34,42 @@ public class NavigationTests
         Assert.Same(before, vm.Selected);
     }
 }
+
+/// <summary>
+/// The weekday header row and hour gutter are the same on every page, so they are computed once per view
+/// model and reused. These tests pin that they stay stable rather than being rebuilt on every read.
+/// </summary>
+public class PageSharedDataTests
+{
+    private static CalendarPageViewModel Page(CalendarViewMode mode) =>
+        new(mode, new DateOnly(2026, 6, 15), new DateTime(2026, 6, 15, 12, 0, 0));
+
+    [Theory]
+    [InlineData(CalendarViewMode.Day)]
+    [InlineData(CalendarViewMode.Week)]
+    [InlineData(CalendarViewMode.Month)]
+    [InlineData(CalendarViewMode.Year)]
+    [InlineData(CalendarViewMode.Agenda)]
+    public void WeekdayHeaders_AreCorrectAndCached(CalendarViewMode mode)
+    {
+        var page = Page(mode);
+        var headers = page.WeekdayHeaders;
+
+        Assert.Equal(7, headers.Count);
+        Assert.Same(headers, page.WeekdayHeaders);
+        Assert.Equal(headers[0], headers[0].ToUpperInvariant());
+    }
+
+    [Theory]
+    [InlineData(CalendarViewMode.Day)]
+    [InlineData(CalendarViewMode.Week)]
+    public void Hours_CoverTheDayAndAreCached(CalendarViewMode mode)
+    {
+        var page = Page(mode);
+        var hours = page.Hours;
+
+        Assert.Equal(24, hours.Count);
+        Assert.Same(hours, page.Hours);
+        Assert.Equal("", hours[0]);
+    }
+}
