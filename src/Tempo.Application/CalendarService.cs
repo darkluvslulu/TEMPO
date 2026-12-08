@@ -28,6 +28,6 @@ public sealed class CalendarService(ICalendarRepository repository, IClock clock
         return updated;
     }
 
-    public Task<IReadOnlyList<CalendarEvent>> GetTimedEventsAsync(Instant from, Instant to, CancellationToken ct = default)
-        => repository.GetTimedEventsAsync(from, to, ct);
+    public Task<IReadOnlyList<CalendarEvent>> GetTimedEventsAsync(Instant from, Instant toUtcExclusive, CancellationToken ct = default)
+        => repository.GetTimedEventsAsync(from, toUtcExclusive, ct);
 }

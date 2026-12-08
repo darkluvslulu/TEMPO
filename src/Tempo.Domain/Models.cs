@@ -30,8 +30,12 @@ public sealed record CalendarEvent
         if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("Event title is required.", nameof(title));
         return new CalendarEvent
         {
-            Id = EventId.New(), CalendarId = calendarId, Title = title.Trim(),
-            Timing = timing, CreatedAt = now, UpdatedAt = now
+            Id = EventId.New(),
+            CalendarId = calendarId,
+            Title = title.Trim(),
+            Timing = timing,
+            CreatedAt = now,
+            UpdatedAt = now
         };
     }
 

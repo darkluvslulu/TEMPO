@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Input;
 
 namespace Tempo.Desktop.ViewModels;
@@ -30,7 +31,7 @@ public sealed record ShortcutDefinition(ShortcutAction Action, Key Key, KeyModif
                 Key.Delete => "Del",
                 Key.Enter => "Enter",
                 Key.OemComma => ",",
-                >= Key.D0 and <= Key.D9 => ((int)Key - (int)Key.D0).ToString(),
+                >= Key.D0 and <= Key.D9 => ((int)Key - (int)Key.D0).ToString(CultureInfo.InvariantCulture),
                 _ => Key.ToString(),
             });
             return parts;

@@ -240,10 +240,10 @@
                           <Button Classes="event" Classes.selected="{Binding IsSelected}" Classes.dragging="{Binding IsDragging}"
                                   Background="{Binding Fill}" Command="{Binding SelectCommand}">
                             <Grid ColumnDefinitions="Auto,*">
-                              <Border Grid.ColumnSpan="2" Classes="resize-handle" Tag="top" VerticalAlignment="Top">
+                              <Border Grid.ColumnSpan="2" Classes="resize-handle" views:ResizeHandle.Edge="Top" VerticalAlignment="Top">
                                 <Border Classes="grip" Classes.selected="{Binding IsSelected}" />
                               </Border>
-                              <Border Grid.ColumnSpan="2" Classes="resize-handle" Tag="bottom" VerticalAlignment="Bottom">
+                              <Border Grid.ColumnSpan="2" Classes="resize-handle" views:ResizeHandle.Edge="Bottom" VerticalAlignment="Bottom">
                                 <Border Classes="grip" Classes.selected="{Binding IsSelected}" />
                               </Border>
                               <Border Classes="event-bar" Background="{Binding Accent}" />

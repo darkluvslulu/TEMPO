@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Serilog;
 
@@ -11,7 +12,8 @@ internal static class Program
         var logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tempo", "logs");
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Information()
-            .WriteTo.File(Path.Combine(logDir, "tempo-.log"), rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14)
+            .WriteTo.File(Path.Combine(logDir, "tempo-.log"), formatProvider: CultureInfo.InvariantCulture,
+                rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14)
             .CreateLogger();
         try
         {

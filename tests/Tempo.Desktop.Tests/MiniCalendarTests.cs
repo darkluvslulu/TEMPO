@@ -32,7 +32,7 @@ public class MiniCalendarTests
         var vm = new MiniCalendarViewModel(new OneEvent(default), new DateOnly(2026, 12, 5), d => picked = d);
 
         vm.NextCommand.Execute(null);
-        Assert.Contains("2027", vm.Title);
+        Assert.Contains("2027", vm.Title, StringComparison.Ordinal);
         Assert.Equal(new DateOnly(2026, 12, 28), vm.Days[0].Date);
 
         vm.PickCommand.Execute(vm.Days[10]);

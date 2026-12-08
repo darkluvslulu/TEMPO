@@ -103,6 +103,7 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
 
     public void Edit(EventItem item)
     {
+        ArgumentNullException.ThrowIfNull(item);
         if (((IEventScheduler)this).Resolve(item) is not { } draft) return;
         _pendingSample = item.OwnerId is null ? (draft.Id, SampleKey.Of(item)) : null;
         Editor.Edit(draft);
@@ -119,6 +120,7 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
 
     public void RequestDelete(EventItem item)
     {
+        ArgumentNullException.ThrowIfNull(item);
         Confirm.Ask($"Delete “{item.Title}”?", "This event will be removed from your calendar.", "Delete", () =>
         {
             if (item.OwnerId is { } id) _store.Remove(id);
@@ -134,16 +136,16 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
 
     public CalendarOption? CalendarOf(EventItem item) => ((IEventScheduler)this).Resolve(item)?.Calendar;
 
-    public void ShowDay(DateOnly date)
+    public void ShowDay(DateOnly day)
     {
-        _anchor = CalendarAnchor.From(date);
+        _anchor = CalendarAnchor.From(day);
         if (_selected.Mode == CalendarViewMode.Day) Refresh();
         else SelectView(CalendarViewMode.Day);
     }
 
-    public void ShowMonth(DateOnly date)
+    public void ShowMonth(DateOnly day)
     {
-        _anchor = CalendarAnchor.From(date);
+        _anchor = CalendarAnchor.From(day);
         if (_selected.Mode == CalendarViewMode.Month) Refresh();
         else SelectView(CalendarViewMode.Month);
     }

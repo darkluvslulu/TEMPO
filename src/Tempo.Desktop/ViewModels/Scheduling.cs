@@ -84,6 +84,8 @@ public sealed class EventDragSession
     /// <summary>Null when this kind of drag isn't possible for the chip (read-only, all-day resize, a middle day of a long event).</summary>
     public static EventDragSession? TryStart(EventItem item, DragKind kind, int pressMinute, bool timeGrid, IEventScheduler scheduler)
     {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(scheduler);
         if (scheduler.Resolve(item) is not { } original) return null;
         if (kind != DragKind.Move)
         {

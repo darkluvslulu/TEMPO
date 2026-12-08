@@ -33,6 +33,12 @@ public sealed class CalendarDragController
     public CalendarDragController(UserControl host, ItemsControl weekColumns, ScrollViewer scroller, DragLayer weekLayer,
         ItemsControl monthGrid, DragLayer monthLayer)
     {
+        ArgumentNullException.ThrowIfNull(host);
+        ArgumentNullException.ThrowIfNull(weekColumns);
+        ArgumentNullException.ThrowIfNull(scroller);
+        ArgumentNullException.ThrowIfNull(weekLayer);
+        ArgumentNullException.ThrowIfNull(monthGrid);
+        ArgumentNullException.ThrowIfNull(monthLayer);
         (_host, _weekColumns, _scroller, _weekLayer, _monthGrid, _monthLayer) =
             (host, weekColumns, scroller, weekLayer, monthGrid, monthLayer);
         _autoScroll = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
@@ -205,7 +211,7 @@ public sealed class CalendarDragController
         for (var v = source; v is not null; v = v.GetVisualParent())
         {
             if (v is Border b && b.Classes.Contains("resize-handle"))
-                kind = b.Tag as string == "top" ? DragKind.ResizeStart : DragKind.ResizeEnd;
+                kind = ResizeHandle.GetEdge(b) == ResizeEdge.Top ? DragKind.ResizeStart : DragKind.ResizeEnd;
             if (v is Button { DataContext: EventItem item } button && (button.Classes.Contains("event") || button.Classes.Contains("agenda-row")))
                 return (item, kind);
         }

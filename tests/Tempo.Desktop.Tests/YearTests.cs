@@ -44,7 +44,7 @@ public class YearTests
         var d = new DateOnly(2026, 11, 30);
         Assert.Equal("Nov 30 – Dec 6", CalendarMath.Title(d, CalendarViewMode.Week, true));
         Assert.Equal("Dec 7 – 13", CalendarMath.Title(new DateOnly(2026, 12, 9), CalendarViewMode.Week, true));
-        Assert.DoesNotContain("2026", CalendarMath.Title(d, CalendarViewMode.Day, true));
-        Assert.DoesNotContain("2026", CalendarMath.Title(d, CalendarViewMode.Agenda, true));
+        Assert.DoesNotContain("2026", CalendarMath.Title(d, CalendarViewMode.Day, true), StringComparison.Ordinal);
+        Assert.DoesNotContain("2026", CalendarMath.Title(d, CalendarViewMode.Agenda, true), StringComparison.Ordinal);
     }
 }

@@ -34,7 +34,8 @@ public sealed record DayColumn(DateOnly Date, bool IsToday, bool IsWeekend, doub
     public string Weekday => Date.ToString("ddd", CultureInfo.CurrentCulture).ToUpperInvariant();
     public string DayNumber => Date.Day.ToString(CultureInfo.CurrentCulture);
     public Thickness NowMargin => new(0, NowOffset, 0, 0);
-    public IReadOnlyList<int> HourSlots => CalendarMath.Slots;
+    // Instance property, not static: XAML binds it through the row's data context.
+    public IReadOnlyList<int> HourSlots { get; } = CalendarMath.Slots;
     public IReadOnlyList<EventItem> AllDay { get; init; } = [];
     public IReadOnlyList<EventItem> Timed { get; init; } = [];
 }
@@ -312,5 +313,6 @@ public sealed class CalendarPageViewModel : ViewModelBase
     public IReadOnlyList<string> Hours => _hours ??= Enumerable.Range(0, 24)
         .Select(h => h == 0 ? "" : DateTime.Today.AddHours(h).ToString("h tt", CultureInfo.CurrentCulture))
         .ToList();
-    public IReadOnlyList<int> HourSlots => CalendarMath.Slots;
+    // Instance property, not static: XAML binds it through the page's data context.
+    public IReadOnlyList<int> HourSlots { get; } = CalendarMath.Slots;
 }

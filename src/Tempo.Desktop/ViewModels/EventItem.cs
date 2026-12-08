@@ -12,6 +12,8 @@ public sealed class EventItem : ViewModelBase
 
     public EventItem(SampleEvent source, Action<EventItem> onSelect)
     {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(onSelect);
         Title = source.Title;
         OwnerId = source.OwnerId;
         Date = source.Date;
