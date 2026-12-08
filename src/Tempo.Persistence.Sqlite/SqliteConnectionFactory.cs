@@ -10,8 +10,13 @@ public sealed class SqliteConnectionFactory
     // The native engine comes from the SourceGear.sqlite3 package (see docs/DEPENDENCIES.md).
     static SqliteConnectionFactory() => SQLitePCL.Batteries_V2.Init();
 
+    /// <summary>The database file this factory opens; used for backup naming and recovery.</summary>
+    public string DatabasePath { get; }
+
     public SqliteConnectionFactory(string databasePath)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
+        DatabasePath = Path.GetFullPath(databasePath);
         _connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = databasePath,
