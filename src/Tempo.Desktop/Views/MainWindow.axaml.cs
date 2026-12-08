@@ -14,7 +14,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         ApplyMotionPreference();
         ApplyGlassPreference();
-                Glass.GlassPerfProbe.StartIfRequested(this);
+        Glass.GlassPerfProbe.StartIfRequested(this);
         Activated += (_, _) => { ApplyMotionPreference(); ApplyGlassPreference(); };
         DataContextChanged += (_, _) => ApplyResponsiveState(ClientSize);
         SizeChanged += (_, e) => ApplyResponsiveState(e.NewSize);
@@ -52,3 +52,4 @@ public partial class MainWindow : Window
         // Event chips are buttons too, but Enter on them should open the event.
         OnActivatable: focused is Button b && !b.Classes.Contains("event"));
 }
+
