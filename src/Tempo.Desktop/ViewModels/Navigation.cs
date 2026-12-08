@@ -6,6 +6,22 @@ namespace Tempo.Desktop.ViewModels;
 
 public enum CalendarViewMode { Day, Week, Month, Year, Agenda }
 
+/// <summary>
+/// Where the user is in the calendar: the date on screen plus the month and day they last selected.
+/// Month and year paging keep that intent, so 31 March → next → previous is 31 March again rather than
+/// 30 March. <see cref="Date"/> clamps the intent into a real date for rendering; paging never rewrites it.
+/// </summary>
+public readonly record struct CalendarAnchor(int Year, int Month, int Day)
+{
+    public static CalendarAnchor From(DateOnly date) => new(date.Year, date.Month, date.Day);
+
+    /// <summary>The concrete date to display: 31 April becomes 30 April, but the stored day stays 31.</summary>
+    public DateOnly Date => new(Year, Month, Math.Min(Day, DateTime.DaysInMonth(Year, Month)));
+
+    /// <summary>Moves to another month of the same year, keeping the selected day.</summary>
+    public CalendarAnchor InMonth(int year, int month) => this with { Year = year, Month = month };
+}
+
 public sealed record NavItem(string Title, CalendarViewMode Mode)
 {
     // Matches an "Icon{Name}" glyph in Styles/Icons.axaml.
@@ -60,14 +76,31 @@ public static class CalendarMath
         return date.AddDays(-diff);
     }
 
-    public static DateOnly Shift(DateOnly date, CalendarViewMode mode, int direction) => mode switch
+    /// <summary>
+    /// Pages the calendar by one unit of the current view. Month and year paging keep the day the user
+    /// chose, so stepping through a shorter month and back returns to the original date.
+    /// </summary>
+    public static CalendarAnchor Shift(CalendarAnchor anchor, CalendarViewMode mode, int direction) => mode switch
     {
-        CalendarViewMode.Day => date.AddDays(direction),
-        CalendarViewMode.Week => date.AddDays(7 * direction),
-        CalendarViewMode.Month => date.AddMonths(direction),
-        CalendarViewMode.Agenda => date.AddDays(Agenda.Days * direction),
-        _ => date.AddYears(direction),
+        CalendarViewMode.Day => CalendarAnchor.From(anchor.Date.AddDays(direction)),
+        CalendarViewMode.Week => CalendarAnchor.From(anchor.Date.AddDays(7 * direction)),
+        CalendarViewMode.Month => ShiftMonths(anchor, direction),
+        CalendarViewMode.Agenda => CalendarAnchor.From(anchor.Date.AddDays(Agenda.Days * direction)),
+        _ => ShiftYears(anchor, direction),
     };
+
+    private static CalendarAnchor ShiftMonths(CalendarAnchor anchor, int direction)
+    {
+        // Work in absolute month numbers so December → January crosses the year correctly.
+        var month = anchor.Year * 12 + (anchor.Month - 1) + direction;
+        var year = month / 12;
+        var monthOfYear = month % 12;
+        if (monthOfYear < 0) { monthOfYear += 12; year--; }
+        return anchor.InMonth(year, monthOfYear + 1);
+    }
+
+    private static CalendarAnchor ShiftYears(CalendarAnchor anchor, int direction)
+        => anchor with { Year = anchor.Year + direction };
 
     // Compact titles drop the year so they fit beside the toolbar controls in a narrow window.
     public static string Title(DateOnly date, CalendarViewMode mode, bool compact = false)

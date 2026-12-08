@@ -8,7 +8,8 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
 {
     private NavItem _selected;
     private ViewModelBase _currentPage;
-    private DateOnly _anchor = DateOnly.FromDateTime(DateTime.Today);
+    // The selected position. Paging keeps its month/day intent; only an explicit date choice resets it.
+    private CalendarAnchor _anchor = CalendarAnchor.From(DateOnly.FromDateTime(DateTime.Today));
 
     private readonly InMemoryEventStore _store = new();
     private readonly HashSet<SampleKey> _movedSamples = [];
@@ -31,9 +32,9 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
         PreviousCommand = new RelayCommand(() => Move(-1));
         NextCommand = new RelayCommand(() => Move(1));
         TodayCommand = new RelayCommand(GoToday);
-        NewEventCommand = new RelayCommand(() => Editor.Open(_anchor));
-        Mini = new MiniCalendarViewModel(_source, _anchor, GoTo);
-        Search = new SearchViewModel(new SuppressedSampleSource(new SampleEventSource(), _movedSamples), _store.GetAll, () => _anchor, GoTo);
+        NewEventCommand = new RelayCommand(() => Editor.Open(_anchor.Date));
+        Mini = new MiniCalendarViewModel(_source, _anchor.Date, GoTo);
+        Search = new SearchViewModel(new SuppressedSampleSource(new SampleEventSource(), _movedSamples), _store.GetAll, () => _anchor.Date, GoTo);
         Settings = new SettingsViewModel();
         Confirm = new ConfirmViewModel();
         Menu = new EventMenuViewModel(this, Editor.Calendars);
@@ -64,7 +65,7 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
 
     public void GoTo(DateOnly date)
     {
-        _anchor = date;
+        _anchor = CalendarAnchor.From(date);
         Refresh();
     }
 
@@ -135,14 +136,14 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
 
     public void ShowDay(DateOnly date)
     {
-        _anchor = date;
+        _anchor = CalendarAnchor.From(date);
         if (_selected.Mode == CalendarViewMode.Day) Refresh();
         else SelectView(CalendarViewMode.Day);
     }
 
     public void ShowMonth(DateOnly date)
     {
-        _anchor = date;
+        _anchor = CalendarAnchor.From(date);
         if (_selected.Mode == CalendarViewMode.Month) Refresh();
         else SelectView(CalendarViewMode.Month);
     }
@@ -213,7 +214,10 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
         private set => Set(ref _currentPage, value);
     }
 
-    public string RangeTitle => CalendarMath.Title(_anchor, _selected.Mode, _isCompact);
+    /// <summary>The concrete date on screen. Paging changes it, but never loses the chosen month and day.</summary>
+    public DateOnly SelectedDate => _anchor.Date;
+
+    public string RangeTitle => CalendarMath.Title(_anchor.Date, _selected.Mode, _isCompact);
 
     private bool _isCompact;
 
@@ -224,14 +228,14 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
         set { if (Set(ref _isCompact, value)) OnChanged(nameof(RangeTitle)); }
     }
 
-    private CalendarPageViewModel CreatePage(CalendarViewMode mode) => new(mode, _anchor, DateTime.Now, _source, this);
+    private CalendarPageViewModel CreatePage(CalendarViewMode mode) => new(mode, _anchor.Date, DateTime.Now, _source, this);
 
     // Jump to the new event so it is visible straight away.
     private void OnEventSaved(DateTime start)
     {
         if (_pendingSample is { } p && _store.Find(p.Id) is not null) _movedSamples.Add(p.Key);
         _pendingSample = null;
-        _anchor = DateOnly.FromDateTime(start);
+        _anchor = CalendarAnchor.From(DateOnly.FromDateTime(start));
         Refresh();
         if (Editor.LastSavedId is { } id) (CurrentPage as CalendarPageViewModel)?.SelectOwner(id);
     }
@@ -245,7 +249,7 @@ public sealed class MainViewModel : ViewModelBase, IEventActions
     private void Refresh()
     {
         CurrentPage = CreatePage(_selected.Mode);
-        Mini?.Sync(_anchor);
+        Mini?.Sync(_anchor.Date);
         OnChanged(nameof(RangeTitle));
     }
 }
