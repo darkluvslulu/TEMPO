@@ -13,13 +13,16 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         ApplyMotionPreference();
-        // Pick up a change to the Windows setting whenever the user returns to the app.
-        Activated += (_, _) => ApplyMotionPreference();
+        ApplyGlassPreference();
+        Glass.GlassPerfProbe.StartIfRequested(this);
+        Activated += (_, _) => { ApplyMotionPreference(); ApplyGlassPreference(); };
         DataContextChanged += (_, _) => ApplyResponsiveState(ClientSize);
         SizeChanged += (_, e) => ApplyResponsiveState(e.NewSize);
         // Tunnel so shortcuts win over a focused button's own Enter handling.
         AddHandler(KeyDownEvent, OnShortcutKeyDown, RoutingStrategies.Tunnel);
     }
+
+    private void ApplyGlassPreference() => Classes.Set("no-glass", !Glass.GlassSupport.Enabled);
 
     private void ApplyMotionPreference() => Classes.Set("reduce-motion", Motion.Reduced);
 
@@ -49,3 +52,4 @@ public partial class MainWindow : Window
         // Event chips are buttons too, but Enter on them should open the event.
         OnActivatable: focused is Button b && !b.Classes.Contains("event"));
 }
+

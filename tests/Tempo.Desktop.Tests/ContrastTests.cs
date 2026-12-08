@@ -5,7 +5,7 @@ using Tempo.Desktop.ViewModels;
 namespace Tempo.Desktop.Tests;
 
 /// <summary>
-/// WCAG 2.1 contrast guard for the design tokens. The colours are read from Styles/Tempo.axaml rather than
+/// WCAG 2.1 contrast guard for the design tokens. The colours are read from Styles/Tempo.axaml and Styles/Tokens rather than
 /// copied here, so lightening a token later fails these tests instead of silently shipping unreadable text.
 /// Text tokens must reach 4.5:1 against every surface they are used on; primary text must reach 7:1.
 /// </summary>
@@ -23,46 +23,47 @@ public class ContrastTests
 
     private static Dictionary<string, Rgba> LoadTokens()
     {
-        var doc = XDocument.Load(Path.Combine(RepoRoot(), "src", "Tempo.Desktop", "Styles", "Tempo.axaml"));
-        var tokens = new Dictionary<string, Rgba>(StringComparer.Ordinal);
+        var styles = Path.Combine(RepoRoot(), "src", "Tempo.Desktop", "Styles");
+        var files = new[] { Path.Combine(styles, "Tempo.axaml") }
+            .Concat(Directory.Exists(Path.Combine(styles, "Tokens")) ? Directory.GetFiles(Path.Combine(styles, "Tokens"), "*.axaml").OrderBy(f => f, StringComparer.Ordinal) : [])
+            .ToList();
+        var elements = files.SelectMany(f => XDocument.Load(f).Descendants()).ToList();
 
         // x:Key is namespaced in XAML, so match on the local name rather than the prefix.
         static string? KeyOf(XElement e) => e.Attributes().FirstOrDefault(a => a.Name.LocalName == "Key")?.Value;
 
-        var colors = doc.Descendants()
+        // Tokens may be literals or {StaticResource}/{DynamicResource} references into another file.
+        static string? ReferenceOf(string? text)
+        {
+            if (text is null || !text.StartsWith('{') || !text.EndsWith('}')) return null;
+            var inner = text[1..^1].Trim();
+            foreach (var prefix in new[] { "StaticResource ", "DynamicResource " })
+                if (inner.StartsWith(prefix, StringComparison.Ordinal)) return inner[prefix.Length..].Trim();
+            return null;
+        }
+
+        var colors = elements
             .Where(e => e.Name.LocalName == "Color" && KeyOf(e) is not null)
-            .ToDictionary(e => KeyOf(e)!, e => Parse(((string?)e.Attribute("Color") ?? e.Value).Trim()));
+            .ToDictionary(e => KeyOf(e)!, e => ((string?)e.Attribute("Color") ?? e.Value).Trim(), StringComparer.Ordinal);
 
-        foreach (var brush in doc.Descendants().Where(e => e.Name.LocalName == "SolidColorBrush" && KeyOf(e) is not null))
+        var tokens = new Dictionary<string, Rgba>(StringComparer.Ordinal);
+        foreach (var (key, raw) in colors)
         {
-            var key = KeyOf(brush)!;
+            var value = raw;
+            for (var hops = 0; ReferenceOf(value) is { } next && colors.TryGetValue(next, out var target) && hops < 8; hops++) value = target;
+            if (!value.StartsWith('{')) tokens[key] = Parse(value);
+        }
+
+        foreach (var brush in elements.Where(e => e.Name.LocalName == "SolidColorBrush" && KeyOf(e) is not null))
+        {
             var literal = (string?)brush.Attribute("Color");
-            if (literal is not null && !literal.StartsWith('{'))
-            {
-                tokens[key] = Parse(literal);
-                continue;
-            }
-            // Colour="{StaticResource SomeColor}" points at a <Color> entry declared above.
-            var name = (literal ?? string.Empty) is var text && text.StartsWith("{StaticResource ", StringComparison.Ordinal)
-                ? text["{StaticResource ".Length..].TrimEnd('}').Trim()
-                : ParseStaticResource(brush);
-            if (name is not null && colors.TryGetValue(name, out var referenced)) tokens[key] = referenced;
+            if (literal is null) continue;
+            var reference = ReferenceOf(literal);
+            if (reference is null) tokens[KeyOf(brush)!] = Parse(literal);
+            else if (tokens.TryGetValue(reference, out var referenced)) tokens[KeyOf(brush)!] = referenced;
         }
 
-        foreach (var (key, value) in colors) tokens[key] = value;
         return tokens;
-    }
-
-    private static string? ParseStaticResource(XElement element)
-    {
-        foreach (var attribute in element.Attributes())
-        {
-            var text = attribute.Value;
-            const string prefix = "{StaticResource ";
-            if (text.StartsWith(prefix, StringComparison.Ordinal) && text.EndsWith('}'))
-                return text[prefix.Length..^1].Trim();
-        }
-        return null;
     }
 
     private readonly record struct Rgba(byte R, byte G, byte B, byte A)

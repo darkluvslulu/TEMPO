@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 # TEMPO
 
@@ -11,7 +11,7 @@ A calm, frosted-glass calendar for Windows, built with C#, .NET 10 and Avalonia.
 ![License](https://img.shields.io/badge/license-Apache--2.0-6C4FD8?style=flat-square)
 ![Status](https://img.shields.io/badge/status-work%20in%20progress-B8A6F0?style=flat-square)
 
-<img src="docs/screenshots/month.png" alt="TEMPO Month view" width="860">
+<img src="docs/images/tempo-main.png" alt="TEMPO desktop application" width="100%">
 
 </div>
 

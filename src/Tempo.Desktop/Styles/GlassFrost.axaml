@@ -1,0 +1,28 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:glass="using:Tempo.Desktop.Views.Glass">
+  <!--
+    Frosted glass (in-window, simulated): a GlassBackdrop layer blurs a live copy of the backdrop under a panel,
+    and the panel's "frosted" class supplies the tint. MainWindow adds "no-glass" to the window when glass is
+    unavailable, which hides the blur layer and switches the panels to a solid surface.
+  -->
+  <Style Selector="glass|GlassBackdrop">
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusLg}" />
+    <Setter Property="BlurRadius" Value="{DynamicResource BlurSecondary}" />
+  </Style>
+  <Style Selector="glass|GlassBackdrop.primary">
+    <Setter Property="BlurRadius" Value="{DynamicResource BlurPrimary}" />
+  </Style>
+  <Style Selector="Border.glass.frosted">
+    <Setter Property="Background" Value="{DynamicResource GlassFrostBrush}" />
+  </Style>
+  <Style Selector="Border.glass.frosted.primary">
+    <Setter Property="Background" Value="{DynamicResource GlassFrostStrongBrush}" />
+  </Style>
+  <Style Selector="Window.no-glass glass|GlassBackdrop">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Window.no-glass Border.glass.frosted, Window.no-glass Border.glass.frosted.primary">
+    <Setter Property="Background" Value="{DynamicResource GlassSolidBrush}" />
+  </Style>
+</Styles>

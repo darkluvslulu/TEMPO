@@ -216,7 +216,7 @@
   <!-- Sidebar mini-calendar. -->
   <Style Selector="Border.mini-calendar">
     <Setter Property="Background" Value="{DynamicResource GlassSubtleBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource RadiusMd}" />
     <Setter Property="Padding" Value="8" />

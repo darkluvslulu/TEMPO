@@ -24,10 +24,10 @@
   <!-- Popover: layered glass card that fades and rises in. Add the "open" class to show it. -->
   <Style Selector="Border.popover">
     <Setter Property="Background" Value="{DynamicResource GlassPopoverBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GlassBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GlassEdgeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource RadiusLg}" />
-    <Setter Property="BoxShadow" Value="{DynamicResource ShadowPopover}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ShadowGlassPopover}" />
     <Setter Property="Opacity" Value="0" />
     <Setter Property="RenderTransformOrigin" Value="50%,0%" />
     <Setter Property="RenderTransform" Value="translateY(14px) scale(0.97)" />
@@ -91,20 +91,20 @@
     <Setter Property="MinHeight" Value="38" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Style.Resources>
-      <SolidColorBrush x:Key="TextControlBackground" Color="{DynamicResource FieldColor}" />
-      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{DynamicResource FieldHoverColor}" />
-      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{DynamicResource FieldFocusColor}" />
-      <SolidColorBrush x:Key="TextControlBorderBrush" Color="{DynamicResource HairlineColor}" />
-      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{DynamicResource HairlineColor}" />
-      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{DynamicResource LavenderColor}" />
-      <SolidColorBrush x:Key="ComboBoxBackground" Color="{DynamicResource FieldColor}" />
-      <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{DynamicResource FieldHoverColor}" />
-      <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{DynamicResource FieldHoverColor}" />
-      <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="{DynamicResource FieldFocusColor}" />
-      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{DynamicResource HairlineColor}" />
-      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{DynamicResource HairlineColor}" />
-      <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{DynamicResource LavenderColor}" />
-      <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="{DynamicResource LavenderColor}" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="{DynamicResource White60}" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{DynamicResource White80}" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{DynamicResource White95}" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="{DynamicResource Lavender500Alpha15}" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{DynamicResource Lavender500Alpha15}" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{DynamicResource Lavender400}" />
+      <SolidColorBrush x:Key="ComboBoxBackground" Color="{DynamicResource White60}" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{DynamicResource White80}" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="{DynamicResource White80}" />
+      <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="{DynamicResource White95}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{DynamicResource Lavender500Alpha15}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{DynamicResource Lavender500Alpha15}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="{DynamicResource Lavender400}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="{DynamicResource Lavender400}" />
     </Style.Resources>
   </Style>
   <Style Selector="TextBox.field">
@@ -135,11 +135,11 @@
       <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
       <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
       <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
-      <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="{DynamicResource PrimaryTextColor}" />
-      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{DynamicResource PrimaryTextColor}" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{DynamicResource TertiaryTextColor}" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{DynamicResource TertiaryTextColor}" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{DynamicResource TertiaryTextColor}" />
+      <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="{DynamicResource Ink900}" />
+      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{DynamicResource Ink900}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{DynamicResource Ink300}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{DynamicResource Ink300}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{DynamicResource Ink300}" />
       <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
     </Style.Resources>
   </Style>
@@ -151,9 +151,9 @@
 
   <Style Selector="ToggleSwitch.field">
     <Style.Resources>
-      <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{DynamicResource ActionColor}" />
-      <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{DynamicResource ActionHoverColor}" />
-      <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{DynamicResource ActionHoverColor}" />
+      <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="{DynamicResource Violet600}" />
+      <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="{DynamicResource Violet700}" />
+      <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="{DynamicResource Violet700}" />
     </Style.Resources>
   </Style>
 

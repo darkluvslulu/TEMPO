@@ -6,8 +6,11 @@
              RequestedThemeVariant="Light">
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://Tempo.Desktop/Styles/Tokens/Primitives.axaml" />
+    <StyleInclude Source="avares://Tempo.Desktop/Styles/Tokens/Semantic.axaml" />
     <StyleInclude Source="avares://Tempo.Desktop/Styles/Tempo.axaml" />
     <StyleInclude Source="avares://Tempo.Desktop/Styles/Glass.axaml" />
+    <StyleInclude Source="avares://Tempo.Desktop/Styles/GlassFrost.axaml" />
     <StyleInclude Source="avares://Tempo.Desktop/Styles/Calendar.axaml" />
     <StyleInclude Source="avares://Tempo.Desktop/Styles/Forms.axaml" />
     <StyleInclude Source="avares://Tempo.Desktop/Styles/Icons.axaml" />

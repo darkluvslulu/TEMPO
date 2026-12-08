@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Tempo.Desktop.ViewModels"
         xmlns:views="using:Tempo.Desktop.Views"
+        xmlns:glass="using:Tempo.Desktop.Views.Glass"
         x:Class="Tempo.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="TEMPO" Width="1280" Height="820" MinWidth="1000" MinHeight="600"
@@ -11,9 +12,20 @@
         Background="{DynamicResource BackdropBrush}"
         Foreground="{DynamicResource PrimaryTextBrush}">
   <Grid>
+  <!-- Backdrop layer: soft light orbs plus a few crisp-edged lavender shapes, so the glass has something to diffuse.
+       It overshoots the window by 160px on every side so a panel near the edge can still sample a full blur neighbourhood.
+       Simulated in-window glass (blurred by GlassBackdrop), not a Windows backdrop effect. -->
+  <Panel x:Name="BackdropLayer" Margin="-160" IsHitTestVisible="False">
+    <Ellipse Width="720" Height="720" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-40,-60,0,0" Fill="{DynamicResource BackdropOrbLavenderBrush}" />
+    <Ellipse Width="820" Height="820" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-80,-140" Fill="{DynamicResource BackdropOrbVioletBrush}" />
+    <Ellipse Width="280" Height="280" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="190,470,0,0" Fill="{DynamicResource BackdropShapeBrush}" />
+    <Border Width="380" Height="120" CornerRadius="60" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="720,200,0,0" Background="{DynamicResource BackdropShapeDeepBrush}" RenderTransform="rotate(-14deg)" />
+    <Ellipse Width="300" Height="300" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,120,60" Fill="{DynamicResource BackdropShapeBrush}" />
+  </Panel>
   <Grid x:Name="Shell" ColumnDefinitions="240,*" Margin="16,36,16,16" ColumnSpacing="16">
-    <!-- Sidebar -->
-    <Border Grid.Column="0" Classes="glass" Padding="16">
+    <!-- Sidebar: frosted (blurred backdrop copy underneath, tint on the panel). -->
+    <glass:GlassBackdrop Grid.Column="0" Source="{Binding #BackdropLayer}" />
+    <Border Grid.Column="0" Classes="glass frosted" Padding="16">
       <DockPanel>
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="8,8,0,24">
           <StackPanel Orientation="Horizontal" Spacing="10">

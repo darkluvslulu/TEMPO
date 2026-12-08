@@ -1,0 +1,105 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    TEMPO primitive tokens (layer 1): raw values only, no meaning attached.
+    Rules: nothing here references another file; views and styles should consume SEMANTIC tokens
+    (Semantic.axaml) wherever one exists. Colours are Color resources so brushes elsewhere can
+    reference them with {DynamicResource}. Include order in App.axaml: Primitives, Semantic, then the rest.
+  -->
+  <Styles.Resources>
+    <ResourceDictionary>
+      <!-- ===== Colour palette ===== -->
+      <!-- Lavender scale (light to strong). Existing values preserved; theme tuning is Milestone 3. -->
+      <Color x:Key="Lavender50">#F7F5FD</Color>
+      <Color x:Key="Lavender100">#F2EFFB</Color>
+      <Color x:Key="Lavender200">#EAE6FB</Color>
+      <Color x:Key="Lavender400">#8B7FE8</Color>
+      <Color x:Key="Lavender500">#6A5BD6</Color>
+      <!-- Violet: the stronger, saturated purple reserved for primary actions and selection. -->
+      <Color x:Key="Violet600">#6D4DDB</Color>
+      <Color x:Key="Violet700">#5B3DC8</Color>
+      <!-- Design-reference lavenders (roadmap). Defined for Milestone 3 theming; not yet consumed. -->
+      <Color x:Key="LavenderReference">#B99AEF</Color>
+      <Color x:Key="LavenderStrongReference">#9874D8</Color>
+      <!-- Ink (text) scale -->
+      <Color x:Key="Ink900">#1E1B2E</Color>
+      <Color x:Key="Ink500">#605D74</Color>
+      <Color x:Key="Ink300">#6A667E</Color>
+      <!-- Status -->
+      <Color x:Key="Rose500">#FF5E7C</Color>
+      <Color x:Key="Crimson600">#C2415D</Color>
+      <Color x:Key="White">#FFFFFF</Color>
+      <!-- White alpha ramp (glass fills, borders, fields) -->
+      <Color x:Key="White40">#66FFFFFF</Color>
+      <Color x:Key="White60">#99FFFFFF</Color>
+      <Color x:Key="White55">#8CFFFFFF</Color>
+      <Color x:Key="White72">#B8FFFFFF</Color>
+      <Color x:Key="White80">#CCFFFFFF</Color>
+      <Color x:Key="White78">#C7FFFFFF</Color>
+      <Color x:Key="White85">#D9FFFFFF</Color>
+      <Color x:Key="White95">#F2FFFFFF</Color>
+      <Color x:Key="White96">#F5FFFFFF</Color>
+      <!-- Soft light-orb colours for the backdrop depth layer (from the reference lavenders). -->
+      <Color x:Key="LavenderOrbStrong">#59B99AEF</Color>
+      <Color x:Key="LavenderOrbSoft">#33B99AEF</Color>
+      <Color x:Key="LavenderOrbClear">#00B99AEF</Color>
+      <Color x:Key="VioletOrbSoft">#269874D8</Color>
+      <Color x:Key="VioletOrbClear">#009874D8</Color>
+      <!-- Lavender alpha ramps (tints, hairlines) -->
+      <Color x:Key="Lavender400Alpha12">#1F8B7FE8</Color>
+      <Color x:Key="Lavender400Alpha10">#1A8B7FE8</Color>
+      <Color x:Key="Lavender500Alpha05">#0D6A5BD6</Color>
+      <Color x:Key="Lavender500Alpha10">#1A6A5BD6</Color>
+      <Color x:Key="Lavender500Alpha15">#266A5BD6</Color>
+      <Color x:Key="Ink900Alpha12">#1F1E1B2E</Color>
+
+      <!-- ===== Spacing scale (4px base) ===== -->
+      <x:Double x:Key="Space1">4</x:Double>
+      <x:Double x:Key="Space2">8</x:Double>
+      <x:Double x:Key="Space3">12</x:Double>
+      <x:Double x:Key="Space4">16</x:Double>
+      <x:Double x:Key="Space5">24</x:Double>
+      <x:Double x:Key="Space6">32</x:Double>
+      <x:Double x:Key="Space7">48</x:Double>
+
+      <!-- ===== Typography scale ===== -->
+      <x:Double x:Key="FontSizeCaption">11</x:Double>
+      <x:Double x:Key="FontSizeSmall">12</x:Double>
+      <x:Double x:Key="FontSizeBody">13</x:Double>
+      <x:Double x:Key="FontSizeLarge">16</x:Double>
+      <x:Double x:Key="FontSizeHeading">22</x:Double>
+      <x:Double x:Key="FontSizeDisplay">30</x:Double>
+
+      <!-- ===== Corner radii ===== -->
+      <CornerRadius x:Key="RadiusXs">2</CornerRadius>
+      <CornerRadius x:Key="RadiusSm">10</CornerRadius>
+      <CornerRadius x:Key="RadiusMd">16</CornerRadius>
+      <CornerRadius x:Key="RadiusLg">24</CornerRadius>
+      <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+
+      <!-- ===== Border widths ===== -->
+      <x:Double x:Key="BorderWidthHairline">1</x:Double>
+      <x:Double x:Key="BorderWidthEmphasis">1.5</x:Double>
+
+      <!-- ===== Elevation (key names preserved: existing styles consume them directly) ===== -->
+      <BoxShadows x:Key="ShadowSoft">0 4 16 0 #146A5BD6</BoxShadows>
+      <BoxShadows x:Key="ShadowFloat">0 12 40 0 #266A5BD6, 0 2 6 0 #0F1E1B2E</BoxShadows>
+      <BoxShadows x:Key="ShadowPopover">0 24 64 0 #336A5BD6, 0 4 12 0 #141E1B2E</BoxShadows>
+
+      <!-- Glass elevation: soft outer shadow plus a 1px inset top highlight (the lit edge of the pane). -->
+      <BoxShadows x:Key="ShadowGlass">0 12 40 0 #266A5BD6, 0 2 6 0 #0F1E1B2E, inset 0 1 0 0 #F2FFFFFF</BoxShadows>
+      <BoxShadows x:Key="ShadowGlassSoft">0 4 16 0 #146A5BD6, inset 0 1 0 0 #CCFFFFFF</BoxShadows>
+      <BoxShadows x:Key="ShadowGlassPopover">0 24 64 0 #336A5BD6, 0 4 12 0 #141E1B2E, inset 0 1 0 0 #FFFFFFFF</BoxShadows>
+
+      <!-- ===== Glass blur radii (in-window frost) ===== -->
+      <x:Double x:Key="BlurSecondary">22</x:Double>
+      <x:Double x:Key="BlurPrimary">34</x:Double>
+
+      <!-- ===== Motion durations (values match those currently hard-coded in Motion.axaml / Glass.axaml) ===== -->
+      <x:TimeSpan x:Key="DurationInstant">0:0:0.09</x:TimeSpan>
+      <x:TimeSpan x:Key="DurationFast">0:0:0.15</x:TimeSpan>
+      <x:TimeSpan x:Key="DurationBase">0:0:0.2</x:TimeSpan>
+      <x:TimeSpan x:Key="DurationSlow">0:0:0.26</x:TimeSpan>
+    </ResourceDictionary>
+  </Styles.Resources>
+</Styles>
