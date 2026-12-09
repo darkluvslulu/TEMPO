@@ -5,6 +5,7 @@
         xmlns:glass="using:Tempo.Desktop.Views.Glass"
         x:Class="Tempo.Desktop.Views.MainWindow"
         x:DataType="vm:MainViewModel"
+        Icon="avares://Tempo.Desktop/Assets/tempo.ico"
         Title="TEMPO" Width="1280" Height="820" MinWidth="1000" MinHeight="600"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="PreferSystemChrome"
