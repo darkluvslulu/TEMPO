@@ -2,8 +2,13 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets/tempo.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/tempo.ico" />
+    <AvaloniaResource Include="Assets/tempo-icon.png" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Tempo.Application/Tempo.Application.csproj" />
     <ProjectReference Include="../Tempo.Persistence.Sqlite/Tempo.Persistence.Sqlite.csproj" />
